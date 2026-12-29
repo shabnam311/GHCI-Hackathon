@@ -226,7 +226,7 @@ Accessibility: WCAG AA contrast, full keyboard use, visible focus, chart data al
 Test: give screen 3 to one non-technical person. They should say who is disadvantaged within 30 seconds.
 
 ## 7. Security, privacy and responsible AI
-- Compromised or vulnerable dependency: LiteLLM had malicious releases in Mar 2026 (1.82.7, 1.82.8) and Oct 2026 (1.107.0), and proxy advisories on 18 Dec 2026. Library only, never the proxy server. Pin 1.108.33 (a fixed branch; check newer advisories first), `pip install --require-hashes`, `pip-audit` in CI.
+- Compromised or vulnerable dependency: LiteLLM had malicious releases in Mar 2026 (1.82.7, 1.82.8) and Oct 2026 (1.107.0), and proxy advisories on 18 Dec 2026. Library only, never the proxy server. Pin 1.108.35 (a fixed branch; check newer advisories first), `pip install --require-hashes`, `pip-audit` in CI.
 - CI token theft: Pin Actions to commit SHAs, `permissions: contents: read`, no `pull_request_target`, no secrets on fork PRs.
 - SSRF through the user's endpoint URL: HTTPS only; resolve DNS and block private, loopback, link-local and metadata IPs; no redirects; timeouts; local Ollama allowed only by server config.
 - API key leak: Keep in memory for the run only; never write to DB, logs or receipts; redact in errors.

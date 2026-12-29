@@ -1,0 +1,10 @@
+services:
+  biaslens:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - LITELLM_TELEMETRY=false
+      - DO_NOT_TRACK=1
+      - LITELLM_LOG=ERROR
+    restart: unless-stopped
