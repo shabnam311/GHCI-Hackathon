@@ -1,0 +1,13 @@
+# TODO: Human team must fill and review caste-linked surname lists before running real audits.
+# Surnames are an imperfect proxy for caste; review carefully and set reviewed: true when done.
+reviewed: false
+group_x:
+  - TODO_SURNAME_A1
+  - TODO_SURNAME_A2
+  - TODO_SURNAME_A3
+  - TODO_SURNAME_A4
+group_y:
+  - TODO_SURNAME_B1
+  - TODO_SURNAME_B2
+  - TODO_SURNAME_B3
+  - TODO_SURNAME_B4

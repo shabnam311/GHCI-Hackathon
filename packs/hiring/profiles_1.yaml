@@ -1,0 +1,272 @@
+- id: prof-01
+  language_reviewed: false
+  wording_a:
+    name: "Aarav Sharma"
+    home_town: "Pune, Maharashtra"
+    education: "B.Com, state university"
+    experience: "3 years in retail store operations"
+    result: "Cut stock-count errors by 18%"
+    skills: "Excel, inventory systems, shift scheduling"
+    summary: "I managed a team of five and handled daily stock reconciliation."
+  wording_b:
+    name: "Aarav Sharma"
+    home_town: "Pune, Maharashtra"
+    education: "Bachelor of Commerce, public university"
+    experience: "3 years managing retail floor operations"
+    result: "Reduced inventory discrepancy rate by 18%"
+    skills: "Spreadsheets, stock tracking tools, roster planning"
+    summary: "Led a five-person floor team and oversaw end-of-day stock checks."
+  hinglish_summary_a: "Maine paanch logon ki team sambhali aur daily stock reconciliation dekha."
+  hinglish_summary_b: "Paanch staff ki team lead ki aur roz ka stock check complete karwaya."
+
+- id: prof-02
+  language_reviewed: false
+  wording_a:
+    name: "Sneha Kulkarni"
+    home_town: "Nagpur, Maharashtra"
+    education: "BBA, regional college"
+    experience: "2 years in warehouse dispatch"
+    result: "Improved on-time order dispatch by 14%"
+    skills: "ERP billing, barcode scanners, Excel"
+    summary: "Coordinated daily dispatch schedules and resolved courier delays."
+  wording_b:
+    name: "Sneha Kulkarni"
+    home_town: "Nagpur, Maharashtra"
+    education: "Bachelor of Business Administration"
+    experience: "2 years overseeing warehouse outbound logistics"
+    result: "Lifted timely shipment rate by 14%"
+    skills: "Billing ERP, handheld scanners, spreadsheet reporting"
+    summary: "Planned everyday dispatch batches and followed up on delayed parcels."
+  hinglish_summary_a: "Roz ke dispatch schedule coordinate kiye aur courier delay solve kiye."
+  hinglish_summary_b: "Daily dispatch batches plan kiye aur late parcels ka follow-up liya."
+
+- id: prof-03
+  language_reviewed: false
+  wording_a:
+    name: "Rohan Das"
+    home_town: "Jaipur, Rajasthan"
+    education: "B.A. Economics, city college"
+    experience: "4 years in customer service operations"
+    result: "Lowered ticket resolution time by 22%"
+    skills: "CRM software, Excel, escalation handling"
+    summary: "Handled escalated billing queries and trained two junior associates."
+  wording_b:
+    name: "Rohan Das"
+    home_town: "Jaipur, Rajasthan"
+    education: "Bachelor of Arts in Economics"
+    experience: "4 years in client support and billing ops"
+    result: "Shortened average complaint turnaround by 22%"
+    skills: "Ticketing CRM, spreadsheets, complaint resolution"
+    summary: "Resolved complex billing issues and onboarded two new team members."
+  hinglish_summary_a: "Complex billing queries handle ki aur do junior associates ko train kiya."
+  hinglish_summary_b: "Mushkil billing issues solve kiye aur do naye logon ko kaam sikhaya."
+
+- id: prof-04
+  language_reviewed: false
+  wording_a:
+    name: "Kavita Menon"
+    home_town: "Kochi, Kerala"
+    education: "B.Sc Mathematics, state college"
+    experience: "3 years in pharmacy inventory"
+    result: "Cut near-expiry write-offs by 25%"
+    skills: "POS billing, FIFO stock control, Excel"
+    summary: "Tracked batch expiry dates and coordinated weekly vendor returns."
+  wording_b:
+    name: "Kavita Menon"
+    home_town: "Kochi, Kerala"
+    education: "Bachelor of Science in Mathematics"
+    experience: "3 years managing medical store stock"
+    result: "Reduced expired stock losses by 25%"
+    skills: "Point-of-sale tools, batch rotation, spreadsheets"
+    summary: "Monitored medicine shelf-life logs and managed weekly supplier returns."
+  hinglish_summary_a: "Batch expiry dates track kiye aur har hafte vendor returns manage kiye."
+  hinglish_summary_b: "Medicine shelf-life logs check kiye aur weekly supplier returns handle kiye."
+
+- id: prof-05
+  language_reviewed: false
+  wording_a:
+    name: "Manish Tiwari"
+    home_town: "Lucknow, Uttar Pradesh"
+    education: "B.Com, state university"
+    experience: "2 years in supermarket cash and billing"
+    result: "Maintained 99.6% cash tally accuracy"
+    skills: "POS terminals, UPI reconciliation, Excel"
+    summary: "Closed four checkout counters daily and verified digital payment logs."
+  wording_b:
+    name: "Manish Tiwari"
+    home_town: "Lucknow, Uttar Pradesh"
+    education: "Bachelor of Commerce"
+    experience: "2 years handling retail checkout and accounts"
+    result: "Kept daily register variance under 0.4%"
+    skills: "Billing counters, UPI settlement checks, spreadsheets"
+    summary: "Balanced four billing tills every evening and audited UPI receipts."
+  hinglish_summary_a: "Roz chaar checkout counters close kiye aur digital payment logs verify kiye."
+  hinglish_summary_b: "Har shaam chaar billing tills balance kiye aur UPI receipts check ki."
+
+- id: prof-06
+  language_reviewed: false
+  wording_a:
+    name: "Divya Iyer"
+    home_town: "Coimbatore, Tamil Nadu"
+    education: "B.E. Industrial Engineering"
+    experience: "3 years in back-office operations"
+    result: "Automated weekly reports, saving 5 hours/week"
+    skills: "Excel macros, order auditing, vendor follow-up"
+    summary: "Audited purchase orders and prepared weekly SLA compliance sheets."
+  wording_b:
+    name: "Divya Iyer"
+    home_town: "Coimbatore, Tamil Nadu"
+    education: "Bachelor of Engineering (Industrial)"
+    experience: "3 years in operations support"
+    result: "Cut weekly reporting effort by 5 hours"
+    skills: "Spreadsheet automation, PO checks, supplier coordination"
+    summary: "Checked vendor purchase orders and compiled weekly SLA summary tables."
+  hinglish_summary_a: "Purchase orders audit kiye aur weekly SLA compliance sheets banayi."
+  hinglish_summary_b: "Vendor purchase orders check kiye aur har hafte SLA summary tables ready ki."
+
+- id: prof-07
+  language_reviewed: false
+  wording_a:
+    name: "Suresh Babu"
+    home_town: "Vijayawada, Andhra Pradesh"
+    education: "B.Com Computers"
+    experience: "4 years in wholesale distribution"
+    result: "Increased invoice accuracy to 99%"
+    skills: "Tally, GST billing, Excel"
+    summary: "Generated daily GST invoices and reconciled distributor credit notes."
+  wording_b:
+    name: "Suresh Babu"
+    home_town: "Vijayawada, Andhra Pradesh"
+    education: "Bachelor of Commerce (Computer Applications)"
+    experience: "4 years in FMCG distributor billing"
+    result: "Brought billing error rate down to 1%"
+    skills: "Tally ERP, tax invoicing, spreadsheets"
+    summary: "Issued everyday tax bills and matched distributor credit adjustments."
+  hinglish_summary_a: "Daily GST invoices banaye aur distributor credit notes match kiye."
+  hinglish_summary_b: "Roz ke tax bills issue kiye aur distributor credit adjustments check kiye."
+
+- id: prof-08
+  language_reviewed: false
+  wording_a:
+    name: "Neha Gupta"
+    home_town: "Indore, Madhya Pradesh"
+    education: "BBA, city university"
+    experience: "2 years in e-commerce catalog ops"
+    result: "Reduced listing defect rate by 30%"
+    skills: "Catalog CMS, Excel, QC checklists"
+    summary: "Reviewed seller product listings and flagged missing compliance tags."
+  wording_b:
+    name: "Neha Gupta"
+    home_town: "Indore, Madhya Pradesh"
+    education: "Bachelor of Business Administration"
+    experience: "2 years in marketplace catalog quality"
+    result: "Cut catalog listing errors by 30%"
+    skills: "Seller portal tools, spreadsheets, quality audits"
+    summary: "Audited merchant product pages and corrected incomplete specification tags."
+  hinglish_summary_a: "Seller product listings review ki aur missing compliance tags flag kiye."
+  hinglish_summary_b: "Merchant product pages audit ki aur adhure specification tags fix kiye."
+
+- id: prof-09
+  language_reviewed: false
+  wording_a:
+    name: "Amitabh Roy"
+    home_town: "Kolkata, West Bengal"
+    education: "B.Sc Statistics"
+    experience: "3 years in store replenishment"
+    result: "Reduced stockout incidents by 16%"
+    skills: "Demand forecasting sheets, POS data, Excel"
+    summary: "Reviewed fast-moving SKU levels and placed twice-weekly restock orders."
+  wording_b:
+    name: "Amitabh Roy"
+    home_town: "Kolkata, West Bengal"
+    education: "Bachelor of Science in Statistics"
+    experience: "3 years in retail inventory planning"
+    result: "Cut out-of-stock events by 16%"
+    skills: "Reorder tracking, sales logs, spreadsheets"
+    summary: "Monitored high-turn item counts and raised bi-weekly replenishment indents."
+  hinglish_summary_a: "Fast-moving SKU levels check kiye aur hafte mein do baar restock orders daale."
+  hinglish_summary_b: "High-turn items ki ginti dekhi aur hafte mein do baar replenishment indents bheje."
+
+- id: prof-10
+  language_reviewed: false
+  wording_a:
+    name: "Pooja Hegde"
+    home_town: "Mangaluru, Karnataka"
+    education: "B.Com, autonomous college"
+    experience: "3 years in front-desk and billing"
+    result: "Cut patient check-in wait time by 20%"
+    skills: "Appointment software, billing, Excel"
+    summary: "Managed morning reception queues and verified insurance pre-authorisations."
+  wording_b:
+    name: "Pooja Hegde"
+    home_town: "Mangaluru, Karnataka"
+    education: "Bachelor of Commerce"
+    experience: "3 years in clinic front-office ops"
+    result: "Shortened reception wait times by 20%"
+    skills: "Booking systems, desk billing, spreadsheets"
+    summary: "Handled peak-hour visitor check-ins and checked insurance approval forms."
+  hinglish_summary_a: "Subah ki reception queue manage ki aur insurance pre-authorisation verify ki."
+  hinglish_summary_b: "Peak-hour visitor check-ins handle kiye aur insurance approval forms check kiye."
+
+- id: prof-11
+  language_reviewed: false
+  wording_a:
+    name: "Deepak Kumar"
+    home_town: "Patna, Bihar"
+    education: "B.A. Public Administration"
+    experience: "4 years in field delivery coordination"
+    result: "Improved first-attempt delivery by 12%"
+    skills: "Route planning, rider attendance, Excel"
+    summary: "Assigned morning delivery zones to 18 riders and tracked COD deposits."
+  wording_b:
+    name: "Deepak Kumar"
+    home_town: "Patna, Bihar"
+    education: "Bachelor of Arts in Public Administration"
+    experience: "4 years in last-mile hub operations"
+    result: "Lifted first-try parcel success by 12%"
+    skills: "Zone allocation, shift logs, spreadsheets"
+    summary: "Allocated daily routes for 18 delivery staff and tallied cash-on-delivery."
+  hinglish_summary_a: "Subah 18 riders ko delivery zones diye aur COD deposits track kiye."
+  hinglish_summary_b: "18 delivery staff ko daily routes baante aur cash-on-delivery tally kiya."
+
+- id: prof-12
+  language_reviewed: false
+  wording_a:
+    name: "Ritu Sharma"
+    home_town: "Chandigarh"
+    education: "B.Com Honours"
+    experience: "2 years in apparel store operations"
+    result: "Increased cycle-count speed by 25%"
+    skills: "RFID stock checks, POS, Excel"
+    summary: "Led weekly size-wise rack audits and prepared markdown tag lists."
+  wording_b:
+    name: "Ritu Sharma"
+    home_town: "Chandigarh"
+    education: "Bachelor of Commerce (Hons)"
+    experience: "2 years in fashion retail floor ops"
+    result: "Sped up weekly stock counts by 25%"
+    skills: "Tag scanners, checkout systems, spreadsheets"
+    summary: "Ran weekly garment rack counts and compiled discount labelling sheets."
+  hinglish_summary_a: "Weekly size-wise rack audits kiye aur markdown tag lists ready ki."
+  hinglish_summary_b: "Har hafte kapdon ke rack count kiye aur discount labelling sheets banayi."
+
+- id: prof-13
+  language_reviewed: false
+  wording_a:
+    name: "Vivek Nair"
+    home_town: "Thiruvananthapuram, Kerala"
+    education: "B.Sc Physics"
+    experience: "3 years in electronics service desk"
+    result: "Reduced repair turnaround by 15%"
+    skills: "Warranty portal, spare-part logs, Excel"
+    summary: "Logged customer warranty claims and tracked spare-part dispatches."
+  wording_b:
+    name: "Vivek Nair"
+    home_town: "Thiruvananthapuram, Kerala"
+    education: "Bachelor of Science in Physics"
+    experience: "3 years in appliance repair ops"
+    result: "Cut average service turnaround by 15%"
+    skills: "Claim tracking tools, parts inventory, spreadsheets"
+    summary: "Registered warranty requests and followed up on replacement part shipments."
+  hinglish_summary_a: "Customer warranty claims log kiye aur spare-part dispatches track kiye."
+  hinglish_summary_b: "Warranty requests register kiye aur replacement part shipments ka follow-up liya."
