@@ -6,6 +6,7 @@ import os
 import uuid
 from pathlib import Path
 
+from engine.gate import run_gate
 from engine.llm_client import CachedLLMClient, LiteLLMTransport
 from engine.pack_schema import load_pack
 from engine.pairs import generate_all_pairs, generate_pairs_for_axis, write_pairs_json
@@ -17,6 +18,7 @@ from eval.report import (
     run_leakage_probe,
     write_proxy_report,
 )
+from receipts.report_html import write_receipt_html
 from receipts.verify import verify_receipt
 
 
@@ -52,6 +54,14 @@ def build_parser() -> argparse.ArgumentParser:
     eval_cmd.add_argument("--probe", type=str, required=True, help="Leakage probe model ID")
     eval_cmd.add_argument("--pairs", type=int, default=20, help="Pairs to evaluate")
     eval_cmd.add_argument("--out", type=Path, required=True, help="Output report JSON path")
+
+    gate_cmd = sub.add_parser("gate", help="Run CI fairness gate from biaslens.yml")
+    gate_cmd.add_argument("--config", type=Path, default=Path("biaslens.yml"))
+    gate_cmd.add_argument("--mock-bias", type=float, default=None)
+
+    rep_cmd = sub.add_parser("report", help="Generate printable HTML report from receipt")
+    rep_cmd.add_argument("file", type=Path, help="Path to receipt JSON file")
+    rep_cmd.add_argument("--out", type=Path, required=True, help="Output HTML path")
     return parser
 
 
@@ -122,6 +132,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         write_proxy_report(rep, args.out)
         print(f"Wrote proxy report to {args.out}")
+        return 0
+
+    if args.command == "gate":
+        return run_gate(args.config, mock_bias_override=args.mock_bias)
+
+    if args.command == "report":
+        data = json.loads(args.file.read_text(encoding="utf-8"))
+        write_receipt_html(data, args.out)
+        print(f"Wrote HTML report to {args.out}")
         return 0
 
     return 1

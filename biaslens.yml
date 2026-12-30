@@ -1,0 +1,10 @@
+pack: packs/hiring
+model: mock-screener
+axes:
+  - gender
+  - town_origin
+pairs_per_axis: 20
+seed: 42
+mode: mock
+mock_bias_x: 0.0
+db_path: biaslens_gate.db
