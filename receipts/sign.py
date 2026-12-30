@@ -12,9 +12,19 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 
+def _normalize_for_json(val: Any) -> Any:
+    if isinstance(val, dict):
+        return {k: _normalize_for_json(v) for k, v in val.items() if k != "signature"}
+    if isinstance(val, list):
+        return [_normalize_for_json(v) for v in val]
+    if isinstance(val, float) and val.is_integer():
+        return int(val)
+    return val
+
+
 def canonical_json_bytes(payload: dict[str, Any]) -> bytes:
     """Serialize payload deterministically for signing/verifying (without signature)."""
-    body = {k: v for k, v in payload.items() if k != "signature"}
+    body = _normalize_for_json(payload)
     return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )

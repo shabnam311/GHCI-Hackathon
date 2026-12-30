@@ -6,10 +6,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from api.auth import (
     BodySizeLimitMiddleware,
@@ -48,6 +49,21 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type", "X-BiasLens-Token"],
 )
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        resp = await call_next(request)
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; img-src 'self' data:; connect-src 'self'"
+        )
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        return resp
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=1_048_576)
 app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
 app.include_router(proxy_router)
@@ -123,6 +139,17 @@ def get_run_trials(
         raise HTTPException(status_code=404, detail="Run not found.")
     items = storage.list_trials(run_id, axis=axis, kind=kind, page=page, page_size=20)
     return {"run_id": run_id, "page": page, "trials": items}
+
+
+@app.get("/api/runs/{run_id}/pairs", dependencies=[Depends(require_session_token)])
+def get_run_pairs(
+    run_id: str,
+    axis: str | None = Query(default=None),
+) -> dict[str, Any]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return {"run_id": run_id, "pairs": storage.list_pairs(run_id, axis=axis, limit=50)}
 
 
 @app.get("/api/runs/{run_id}/receipt", dependencies=[Depends(require_session_token)])

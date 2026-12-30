@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+:root {
+  --desk: #e9edf2;
+  --sheet: #ffffff;
+  --ink: #14213d;
+  --soft: #4d5a75;
+  --rule: #c5cdda;
+  --blue: #2743d6;
+  --mark: #ffe45c;
+  --bad: #a8231b;
+  --warn: #7a5000;
+  --good: #1c6a43;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

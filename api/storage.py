@@ -173,6 +173,25 @@ class AuditStorage:
                 ],
             )
 
+    def list_pairs(
+        self,
+        run_id: str,
+        axis: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        clauses = ["run_id = ?"]
+        params: list[Any] = [run_id]
+        if axis:
+            clauses.append("axis_id = ?")
+            params.append(axis)
+        params.append(limit)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"SELECT pair_json FROM pairs WHERE {' AND '.join(clauses)} LIMIT ?",
+                params,
+            ).fetchall()
+            return [json.loads(r["pair_json"]) for r in rows]
+
     def list_trials(
         self,
         run_id: str,
