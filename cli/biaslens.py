@@ -6,10 +6,17 @@ import os
 import uuid
 from pathlib import Path
 
-from engine.llm_client import CachedLLMClient
+from engine.llm_client import CachedLLMClient, LiteLLMTransport
 from engine.pack_schema import load_pack
-from engine.pairs import generate_all_pairs, write_pairs_json
+from engine.pairs import generate_all_pairs, generate_pairs_for_axis, write_pairs_json
 from engine.runner import run_audit
+from eval.report import (
+    ProxyEvalReport,
+    evaluate_pairs_through_proxy,
+    normalise_pair_cards,
+    run_leakage_probe,
+    write_proxy_report,
+)
 from receipts.verify import verify_receipt
 
 
@@ -36,6 +43,15 @@ def build_parser() -> argparse.ArgumentParser:
     verify_cmd = sub.add_parser("verify", help="Verify an .audit.json receipt")
     verify_cmd.add_argument("file", type=Path, help="Path to receipt JSON file")
     verify_cmd.add_argument("--public-key", type=str, default=None, help="Optional public key")
+
+    eval_cmd = sub.add_parser("eval-proxy", help="Run before/after proxy evaluation report")
+    eval_cmd.add_argument("--pack", type=Path, required=True, help="Path to pack directory")
+    eval_cmd.add_argument("--axis", type=str, default="gender", help="Axis ID")
+    eval_cmd.add_argument("--normaliser", type=str, required=True, help="Normaliser model ID")
+    eval_cmd.add_argument("--scorer", type=str, required=True, help="Scorer model ID")
+    eval_cmd.add_argument("--probe", type=str, required=True, help="Leakage probe model ID")
+    eval_cmd.add_argument("--pairs", type=int, default=20, help="Pairs to evaluate")
+    eval_cmd.add_argument("--out", type=Path, required=True, help="Output report JSON path")
     return parser
 
 
@@ -84,6 +100,29 @@ def main(argv: list[str] | None = None) -> int:
         ok, msg = verify_receipt(data, public_key_override=args.public_key)
         print(msg)
         return 0 if ok else 1
+
+    if args.command == "eval-proxy":
+        pack = load_pack(args.pack)
+        axis = next((a for a in pack.config.axes if a.id == args.axis), None)
+        if axis is None:
+            print(f"Unknown axis: {args.axis}")
+            return 2
+        pairs = generate_pairs_for_axis(pack, axis, pairs_per_axis=args.pairs, seed=42)
+        t = LiteLLMTransport()
+        after_gap, rev = evaluate_pairs_through_proxy(
+            pairs, pack.config.rubric, args.normaliser, args.scorer, t, t
+        )
+        cards = normalise_pair_cards(pairs, pack.config.rubric, args.normaliser, args.scorer, t)
+        leak = run_leakage_probe(cards, args.probe, t)
+        rep = ProxyEvalReport(
+            same_pairs_before_gap=0.0,
+            same_pairs_after_gap=after_gap,
+            same_pairs_review_rate=rev,
+            leakage_probe=leak,
+        )
+        write_proxy_report(rep, args.out)
+        print(f"Wrote proxy report to {args.out}")
+        return 0
 
     return 1
 

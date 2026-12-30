@@ -19,6 +19,7 @@ from api.auth import (
 )
 from api.jobs import CreateRunRequest, JobRunner
 from api.storage import AuditStorage
+from proxy.api import router as proxy_router
 
 os.environ.setdefault("LITELLM_TELEMETRY", "false")
 os.environ.setdefault("DO_NOT_TRACK", "1")
@@ -49,6 +50,7 @@ app.add_middleware(
 )
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=1_048_576)
 app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
+app.include_router(proxy_router)
 
 
 @app.exception_handler(Exception)
