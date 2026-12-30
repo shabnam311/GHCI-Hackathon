@@ -154,6 +154,117 @@ body {
   opacity: 1;
 }
 
+.section-title {
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 114, 206, 0.55), 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes sectionRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(72px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.section-rise-in {
+  animation: sectionRiseIn 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.section-deck-item {
+  transform: translateY(36px) scale(0.93);
+  opacity: 0.55;
+  filter: saturate(0.85);
+  transition:
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 500ms ease,
+    filter 500ms ease;
+  will-change: transform, opacity;
+}
+
+.section-deck-item.is-active {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  filter: saturate(1);
+}
+
+@keyframes containerIntro {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.container-intro {
+  animation: containerIntro 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gta-title {
+  font-family: Impact, "Arial Black", "Trebuchet MS", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  -webkit-text-stroke: 3px #000000;
+  text-shadow:
+    0 6px 0 #000000,
+    0 12px 28px rgba(0, 114, 206, 0.45),
+    0 0 42px rgba(255, 255, 255, 0.25);
+}
+
+@keyframes gtaSlamOutro {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) translateY(-14px);
+    filter: blur(6px);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.84) translateY(12px);
+    filter: blur(4px);
+  }
+}
+
+.gta-slam-outro {
+  animation: gtaSlamOutro 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes machineAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.machine-appear {
+  animation: machineAppear 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 :focus-visible {
   outline: 2px solid #38BDF8;
   outline-offset: 2px;

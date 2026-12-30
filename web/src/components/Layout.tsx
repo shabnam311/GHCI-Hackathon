@@ -1,14 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 import { USE_MOCKS } from "../api";
-import { SAMPLE_RUN_ID } from "../mocks/sampleData";
 import type { RouteMatch } from "../router";
 import type { UiDemoState } from "../types/audit";
 
 interface LayoutProps {
-  route: RouteMatch;
-  activeRunId: string;
+  activeSection: RouteMatch["name"];
+  unlockedSections: Record<RouteMatch["name"], boolean>;
   demoState: UiDemoState;
-  onNavigate: (path: string) => void;
+  onSelectSection: (section: RouteMatch["name"]) => void;
   onDemoStateChange: (state: UiDemoState) => void;
   children: ReactNode;
 }
@@ -23,15 +22,13 @@ const DEMO_STATES: { id: UiDemoState; label: string }[] = [
 ];
 
 export function Layout({
-  route,
-  activeRunId,
+  activeSection,
+  unlockedSections,
   demoState,
-  onNavigate,
+  onSelectSection,
   onDemoStateChange,
   children,
 }: LayoutProps) {
-  const runId = activeRunId || SAMPLE_RUN_ID;
-
   useEffect(() => {
     const onScroll = () => {
       document.documentElement.style.setProperty("--scroll-y", `${window.scrollY}px`);
@@ -41,12 +38,12 @@ export function Layout({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const navItems: { id: RouteMatch["name"]; label: string; path: string }[] = [
-    { id: "new", label: "New Audit", path: "/" },
-    { id: "progress", label: "Progress", path: `/runs/${runId}/progress` },
-    { id: "results", label: "Results", path: `/runs/${runId}` },
-    { id: "evidence", label: "Evidence", path: `/runs/${runId}/evidence` },
-    { id: "remediation", label: "Remediation", path: `/runs/${runId}/remediation` },
+  const navItems: { id: RouteMatch["name"]; label: string }[] = [
+    { id: "new", label: "New Audit" },
+    { id: "progress", label: "Progress" },
+    { id: "results", label: "Results" },
+    { id: "evidence", label: "Evidence" },
+    { id: "remediation", label: "Remediation" },
   ];
 
   return (
@@ -187,7 +184,7 @@ export function Layout({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => onNavigate("/")}
+              onClick={() => onSelectSection("new")}
               className="bg-white px-2.5 py-1 rounded-sm border border-white/30 shadow-sm hover:opacity-95 transition-opacity"
               aria-label="BiasLens home"
             >
@@ -204,17 +201,21 @@ export function Layout({
 
           <nav aria-label="Audit workflow" className="flex flex-wrap gap-1.5">
             {navItems.map((item) => {
-              const isCurrent = route.name === item.id;
+              const isCurrent = activeSection === item.id;
+              const isUnlocked = unlockedSections[item.id];
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onNavigate(item.path)}
+                  disabled={!isUnlocked}
+                  onClick={() => onSelectSection(item.id)}
                   aria-current={isCurrent ? "page" : undefined}
                   className={`px-3 py-1.5 text-sm font-medium rounded-sm border transition-colors ${
                     isCurrent
                       ? "bg-[#0072CE] text-white border-[#38BDF8] shadow-sm"
-                      : "bg-white/5 text-[#E2E8F0] border-white/15 hover:bg-white/15"
+                      : isUnlocked
+                      ? "bg-white/5 text-[#E2E8F0] border-white/15 hover:bg-white/15"
+                      : "bg-white/5 text-[#64748B] border-white/10 opacity-45 cursor-not-allowed"
                   }`}
                 >
                   {item.label}

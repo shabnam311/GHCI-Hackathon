@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, SkeletonBlock } from "./ui";
 import {
   HIRING_AXES,
@@ -41,6 +41,10 @@ export function EvidencePage({
 }: EvidencePageProps) {
   const [axisFilter, setAxisFilter] = useState<string>(initialAxis);
   const [outcomeFilter, setOutcomeFilter] = useState<string>("all");
+
+  useEffect(() => {
+    setAxisFilter(initialAxis);
+  }, [initialAxis]);
 
   const filtered = useMemo(() => {
     return items.filter((item) => {
@@ -85,9 +89,9 @@ export function EvidencePage({
   return (
     <section aria-labelledby="ev-h1" className="space-y-5">
       <div>
-        <h1 id="ev-h1" className="text-2xl font-bold tracking-tight text-white">
+        <h2 id="ev-h1" className="section-title">
           Evidence Inspector
-        </h1>
+        </h2>
         <p className="text-sm text-[#CBD5E1] mt-1">
           Inspect exact single-attribute prompt diffs, both presentation orders, raw model replies, and prompt SHA-256 hashes.
         </p>

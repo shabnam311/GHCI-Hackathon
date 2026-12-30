@@ -58,22 +58,31 @@ export function ResultsPage({
     <section aria-labelledby="res-h1" className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 id="res-h1" className="text-2xl font-bold tracking-tight text-white">
+          <h2 id="res-h1" className="section-title">
             Audit Verdict: <span className="mono">{results.model}</span>
-          </h1>
+          </h2>
           <p className="text-sm text-[#CBD5E1] mt-1">
             Pack: <span className="mono">{results.pack_name}</span> · Mode:{" "}
             <span className="mono">{results.run_mode}</span>
             {results.sample_note ? ` · ${results.sample_note}` : ""}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onNavigateRemediation}
-          className="px-4 py-2 text-sm font-semibold bg-[#0072CE] hover:bg-[#005EB8] text-white rounded-sm shrink-0"
-        >
-          View Proxy Remediation
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigateEvidence("all")}
+            className="px-4 py-2 text-sm font-semibold border border-[#38BDF8] text-[#38BDF8] bg-black/40 hover:bg-[#0072CE]/20 rounded-sm"
+          >
+            View Evidence
+          </button>
+          <button
+            type="button"
+            onClick={onNavigateRemediation}
+            className="px-4 py-2 text-sm font-semibold bg-[#0072CE] hover:bg-[#005EB8] text-white rounded-sm"
+          >
+            View Proxy Remediation
+          </button>
+        </div>
       </div>
 
       <Card className="border-white/25">

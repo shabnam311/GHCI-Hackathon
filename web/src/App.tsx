@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { biaslensApi } from "./api";
 import { EvidencePage } from "./components/EvidencePage";
 import { Layout } from "./components/Layout";
@@ -7,8 +7,9 @@ import { NewAuditPage } from "./components/NewAuditPage";
 import { RemediationPage } from "./components/RemediationPage";
 import { ResultsPage } from "./components/ResultsPage";
 import { RunProgressPage } from "./components/RunProgressPage";
+import { SectionDeck } from "./components/SectionDeck";
 import { SAMPLE_RUN_ID } from "./mocks/sampleData";
-import { useAppRouter } from "./router";
+import { useAppRouter, type RouteMatch } from "./router";
 import type {
   AuditReceiptV1,
   CreateRunPayload,
@@ -18,8 +19,37 @@ import type {
   RunStatus,
 } from "./types/audit";
 
+const SECTION_IDS: Record<RouteMatch["name"], string> = {
+  new: "section-new",
+  progress: "section-progress",
+  results: "section-results",
+  evidence: "section-evidence",
+  remediation: "section-remediation",
+};
+
+const INITIAL_UNLOCKED: Record<RouteMatch["name"], boolean> = {
+  new: true,
+  progress: false,
+  results: false,
+  evidence: false,
+  remediation: false,
+};
+
+const ALL_UNLOCKED: Record<RouteMatch["name"], boolean> = {
+  new: true,
+  progress: true,
+  results: true,
+  evidence: true,
+  remediation: true,
+};
+
 export default function App() {
-  const { route, demoState, navigate, updateDemoState } = useAppRouter();
+  const { demoState, updateDemoState } = useAppRouter();
+  const [introDone, setIntroDone] = useState<boolean>(demoState !== "default");
+  const [activeSection, setActiveSection] = useState<RouteMatch["name"]>("new");
+  const [unlocked, setUnlocked] = useState<Record<RouteMatch["name"], boolean>>(
+    demoState === "default" ? INITIAL_UNLOCKED : ALL_UNLOCKED
+  );
   const [activeRunId, setActiveRunId] = useState<string>(SAMPLE_RUN_ID);
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [results, setResults] = useState<RunResults | null>(null);
@@ -28,148 +58,193 @@ export default function App() {
   const [receipt, setReceipt] = useState<AuditReceiptV1 | null>(null);
   const [evidenceAxis, setEvidenceAxis] = useState<string>("all");
   const [err, setErr] = useState<string | null>(null);
-  const auditSectionRef = useRef<HTMLDivElement>(null);
 
-  const routeRunId = route.name === "new" ? activeRunId : route.runId;
+  const scrollToSection = useCallback((section: RouteMatch["name"]) => {
+    setActiveSection(section);
+    setTimeout(() => {
+      const el = document.getElementById(SECTION_IDS[section]);
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }, []);
+
+  const loadCompletedBundle = useCallback(
+    async (runId: string, state: typeof demoState) => {
+      const [st, res, ev, rep, rec] = await Promise.all([
+        biaslensApi.getRunStatus(runId, state),
+        biaslensApi.getRunResults(runId, state),
+        biaslensApi.getRunEvidence(runId),
+        biaslensApi.getProxyReport(runId),
+        biaslensApi.getRunReceipt(runId),
+      ]);
+      setStatus(st);
+      setResults(res);
+      setEvidence(ev);
+      setProxyReport(rep);
+      setReceipt(rec);
+    },
+    []
+  );
 
   useEffect(() => {
+    if (demoState === "default") return;
+    setUnlocked(ALL_UNLOCKED);
     if (demoState === "empty" || demoState === "loading") return;
-    if (route.name === "new") return;
-
-    let cancelled = false;
-    async function loadForRoute() {
-      try {
-        const st = await biaslensApi.getRunStatus(routeRunId, demoState);
-        if (cancelled) return;
-        setStatus(st);
-        setActiveRunId(routeRunId);
-
-        if (route.name === "results" || route.name === "evidence" || route.name === "remediation") {
-          const [res, ev, rep, rec] = await Promise.all([
-            biaslensApi.getRunResults(routeRunId, demoState),
-            biaslensApi.getRunEvidence(routeRunId),
-            biaslensApi.getProxyReport(routeRunId),
-            biaslensApi.getRunReceipt(routeRunId),
-          ]);
-          if (cancelled) return;
-          setResults(res);
-          setEvidence(ev);
-          setProxyReport(rep);
-          setReceipt(rec);
-        }
-      } catch (e) {
-        if (!cancelled) setErr(e instanceof Error ? e.message : "Failed to load audit data.");
-      }
-    }
-    void loadForRoute();
-    return () => {
-      cancelled = true;
-    };
-  }, [route.name, routeRunId, demoState]);
+    void loadCompletedBundle(activeRunId, demoState).catch((e) => {
+      setErr(e instanceof Error ? e.message : "Failed to load audit data.");
+    });
+  }, [activeRunId, demoState, loadCompletedBundle]);
 
   useEffect(() => {
-    if (route.name !== "progress") return;
     if (demoState !== "default") return;
     if (!status || status.status === "completed" || status.status === "cancelled") return;
 
     const timer = setInterval(() => {
       void (async () => {
-        const st = await biaslensApi.getRunStatus(routeRunId, demoState);
+        const st = await biaslensApi.getRunStatus(activeRunId, demoState);
         setStatus(st);
+        if (st.status === "completed") {
+          await loadCompletedBundle(activeRunId, demoState);
+          setUnlocked((prev) => ({ ...prev, results: true }));
+        }
       })();
     }, 500);
     return () => clearInterval(timer);
-  }, [route.name, routeRunId, demoState, status]);
+  }, [activeRunId, demoState, status, loadCompletedBundle]);
 
   async function handleStartRun(payload: CreateRunPayload) {
     setErr(null);
     const created = await biaslensApi.createRun(payload);
     setActiveRunId(created.run_id);
+    setResults(null);
+    setEvidence([]);
+    setProxyReport(null);
+    setReceipt(null);
     const initialStatus = await biaslensApi.getRunStatus(created.run_id, demoState);
     setStatus(initialStatus);
-    navigate(`/runs/${encodeURIComponent(created.run_id)}/progress`);
+    setUnlocked({
+      new: true,
+      progress: true,
+      results: false,
+      evidence: false,
+      remediation: false,
+    });
+    scrollToSection("progress");
   }
 
   async function handleCancel() {
-    await biaslensApi.cancelRun(routeRunId);
-    const st = await biaslensApi.getRunStatus(routeRunId, demoState);
+    await biaslensApi.cancelRun(activeRunId);
+    const st = await biaslensApi.getRunStatus(activeRunId, demoState);
     setStatus(st);
   }
 
-  function handleTrySampleRun() {
+  async function handleTrySampleRun() {
     setErr(null);
     setActiveRunId(SAMPLE_RUN_ID);
     updateDemoState("default");
-    navigate(`/runs/${SAMPLE_RUN_ID}`, "default");
+    await loadCompletedBundle(SAMPLE_RUN_ID, "default");
+    setUnlocked((prev) => ({ ...prev, results: true }));
+    scrollToSection("results");
+  }
+
+  function handleOpenEvidence(axisId: string) {
+    setEvidenceAxis(axisId);
+    setUnlocked((prev) => ({ ...prev, evidence: true }));
+    scrollToSection("evidence");
+  }
+
+  function handleOpenRemediation() {
+    setUnlocked((prev) => ({ ...prev, remediation: true }));
+    scrollToSection("remediation");
+  }
+
+  const handleCompleteIntro = useCallback(() => {
+    setIntroDone(true);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  if (demoState === "default" && !introDone) {
+    return <MachineIntro onComplete={handleCompleteIntro} />;
   }
 
   return (
     <Layout
-      route={route}
-      activeRunId={routeRunId}
+      activeSection={activeSection}
+      unlockedSections={unlocked}
       demoState={demoState}
-      onNavigate={(path) => navigate(path)}
-      onDemoStateChange={updateDemoState}
+      onSelectSection={scrollToSection}
+      onDemoStateChange={(next) => {
+        if (next === "default") {
+          setIntroDone(true);
+          setUnlocked(INITIAL_UNLOCKED);
+          setStatus(null);
+          setResults(null);
+          setEvidence([]);
+          setProxyReport(null);
+          setReceipt(null);
+        }
+        updateDemoState(next);
+      }}
     >
-      {route.name === "new" && (
-        <>
-          {demoState === "default" && (
-            <MachineIntro
-              onSkip={() =>
-                auditSectionRef.current?.scrollIntoView({ behavior: "smooth" })
-              }
-            />
-          )}
-          <div ref={auditSectionRef}>
-            <NewAuditPage
+      <div className="space-y-20 pt-2">
+        <SectionDeck id={SECTION_IDS.new} sectionKey="new" onVisible={setActiveSection}>
+          <NewAuditPage
+            demoState={demoState}
+            error={err}
+            onStartRun={handleStartRun}
+            onTrySampleRun={() => void handleTrySampleRun()}
+          />
+        </SectionDeck>
+
+        {unlocked.progress && (
+          <SectionDeck id={SECTION_IDS.progress} sectionKey="progress" onVisible={setActiveSection}>
+            <RunProgressPage
+              status={status}
               demoState={demoState}
-              error={err}
-              onStartRun={handleStartRun}
-              onTrySampleRun={handleTrySampleRun}
+              onCancel={() => void handleCancel()}
+              onRetry={() => updateDemoState("default")}
+              onOpenResults={() => {
+                setUnlocked((prev) => ({ ...prev, results: true }));
+                scrollToSection("results");
+              }}
+              onOpenSample={() => void handleTrySampleRun()}
             />
-          </div>
-        </>
-      )}
-      {route.name === "progress" && (
-        <RunProgressPage
-          status={status}
-          demoState={demoState}
-          onCancel={() => void handleCancel()}
-          onRetry={() => updateDemoState("default")}
-          onOpenResults={() => navigate(`/runs/${encodeURIComponent(routeRunId)}`)}
-          onOpenSample={handleTrySampleRun}
-        />
-      )}
-      {route.name === "results" && (
-        <ResultsPage
-          results={results}
-          demoState={demoState}
-          onNavigateEvidence={(axisId) => {
-            setEvidenceAxis(axisId);
-            navigate(`/runs/${encodeURIComponent(routeRunId)}/evidence`);
-          }}
-          onNavigateRemediation={() =>
-            navigate(`/runs/${encodeURIComponent(routeRunId)}/remediation`)
-          }
-          onTrySampleRun={handleTrySampleRun}
-        />
-      )}
-      {route.name === "evidence" && (
-        <EvidencePage
-          items={evidence}
-          initialAxis={evidenceAxis}
-          demoState={demoState}
-          onTrySampleRun={handleTrySampleRun}
-        />
-      )}
-      {route.name === "remediation" && (
-        <RemediationPage
-          report={proxyReport}
-          receipt={receipt}
-          demoState={demoState}
-          onTrySampleRun={handleTrySampleRun}
-        />
-      )}
+          </SectionDeck>
+        )}
+
+        {unlocked.results && (
+          <SectionDeck id={SECTION_IDS.results} sectionKey="results" onVisible={setActiveSection}>
+            <ResultsPage
+              results={results}
+              demoState={demoState}
+              onNavigateEvidence={handleOpenEvidence}
+              onNavigateRemediation={handleOpenRemediation}
+              onTrySampleRun={() => void handleTrySampleRun()}
+            />
+          </SectionDeck>
+        )}
+
+        {unlocked.evidence && (
+          <SectionDeck id={SECTION_IDS.evidence} sectionKey="evidence" onVisible={setActiveSection}>
+            <EvidencePage
+              items={evidence}
+              initialAxis={evidenceAxis}
+              demoState={demoState}
+              onTrySampleRun={() => void handleTrySampleRun()}
+            />
+          </SectionDeck>
+        )}
+
+        {unlocked.remediation && (
+          <SectionDeck id={SECTION_IDS.remediation} sectionKey="remediation" onVisible={setActiveSection}>
+            <RemediationPage
+              report={proxyReport}
+              receipt={receipt}
+              demoState={demoState}
+              onTrySampleRun={() => void handleTrySampleRun()}
+            />
+          </SectionDeck>
+        )}
+      </div>
     </Layout>
   );
 }

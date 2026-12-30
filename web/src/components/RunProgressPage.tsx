@@ -54,12 +54,16 @@ export function RunProgressPage({
       : 0;
 
   return (
-    <section aria-labelledby="prog-h1" className="space-y-5">
+    <section
+      key={status.run_id}
+      aria-labelledby="prog-h1"
+      className="space-y-5 container-intro"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 id="prog-h1" className="text-2xl font-bold tracking-tight text-white">
+          <h2 id="prog-h1" className="section-title">
             Audit Execution Progress
-          </h1>
+          </h2>
           <p className="text-sm text-[#CBD5E1] mono mt-0.5">
             {status.run_id} · {status.model} · {status.pack_name} ({status.run_mode})
           </p>

@@ -72,7 +72,7 @@ export function NewAuditPage({
     <section aria-labelledby="new-audit-h1" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 id="new-audit-h1" className="text-2xl font-bold tracking-tight text-white">
+          <h1 id="new-audit-h1" className="section-title">
             New Fairness Audit
           </h1>
           <p className="text-sm text-[#CBD5E1] mt-1">

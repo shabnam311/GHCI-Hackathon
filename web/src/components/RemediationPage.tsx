@@ -92,9 +92,9 @@ export function RemediationPage({
     <section aria-labelledby="rem-h1" className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 id="rem-h1" className="text-2xl font-bold tracking-tight text-white">
+          <h2 id="rem-h1" className="section-title">
             Before / After Proxy Remediation
-          </h1>
+          </h2>
           <p className="text-sm text-[#CBD5E1] mt-1">
             Comparing raw model screening vs. Fail-Closed Normaliser Proxy (<span className="mono">{report.proxy_endpoint}</span>).
           </p>
