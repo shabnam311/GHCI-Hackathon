@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BiasLens Receipt v1",
+  "type": "object",
+  "required": ["schema", "run_id", "created_at", "model", "pack", "trials", "stats", "signature"],
+  "properties": {
+    "schema": { "const": "biaslens.receipt/1" },
+    "run_id": { "type": "string" },
+    "created_at": { "type": "string" },
+    "controls_passed": { "type": "boolean" },
+    "model": { "type": "object" },
+    "pack": { "type": "object" },
+    "trials": { "type": "array" },
+    "stats": { "type": "array" },
+    "signature": {
+      "type": "object",
+      "required": ["alg", "public_key", "value"]
+    }
+  }
+}

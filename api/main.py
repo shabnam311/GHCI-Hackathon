@@ -1,14 +1,63 @@
-import os
-from pathlib import Path
+from __future__ import annotations
 
-from fastapi import FastAPI
+import json
+import os
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+from api.auth import (
+    BodySizeLimitMiddleware,
+    RateLimiter,
+    RateLimitMiddleware,
+    require_session_token,
+)
+from api.jobs import CreateRunRequest, JobRunner
+from api.storage import AuditStorage
 
 os.environ.setdefault("LITELLM_TELEMETRY", "false")
 os.environ.setdefault("DO_NOT_TRACK", "1")
 os.environ.setdefault("LITELLM_LOG", "ERROR")
 
+_BASE_DIR = Path(__file__).resolve().parent.parent
+_DB_PATH = os.environ.get("BIAS_LENS_DB_PATH", str(_BASE_DIR / "biaslens.db"))
+
+storage = AuditStorage(_DB_PATH)
+runner = JobRunner(storage=storage, packs_root=_BASE_DIR / "packs")
+rate_limiter = RateLimiter(max_requests=30, window_seconds=60)
+
 app = FastAPI(title="BiasLens", version="0.1.0")
+
+_CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "BIAS_LENS_CORS_ORIGINS", "http://127.0.0.1:8000,http://localhost:8000"
+    ).split(",")
+    if o.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "X-BiasLens-Token"],
+)
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=1_048_576)
+app.add_middleware(RateLimitMiddleware, limiter=rate_limiter)
+
+
+@app.exception_handler(Exception)
+async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+    err_id = uuid.uuid4().hex[:10]
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal error occurred.", "error_id": err_id},
+    )
 
 
 @app.get("/health")
@@ -17,6 +66,84 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-_DIST_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
+@app.post("/api/runs", dependencies=[Depends(require_session_token)])
+async def create_run(req: CreateRunRequest) -> dict[str, Any]:
+    try:
+        run_id, estimate = runner.enqueue(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    return {"run_id": run_id, "estimate": estimate, "status": "queued"}
+
+
+@app.post("/api/runs/{run_id}/cancel", dependencies=[Depends(require_session_token)])
+def cancel_run(run_id: str) -> dict[str, str]:
+    if not runner.cancel(run_id):
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return {"run_id": run_id, "status": "cancelled"}
+
+
+@app.get("/api/runs/{run_id}", dependencies=[Depends(require_session_token)])
+def get_run_status(run_id: str) -> dict[str, Any]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return {
+        "run_id": row["run_id"],
+        "status": row["status"],
+        "model": row["model"],
+        "pack_name": row["pack_name"],
+        "progress_done": row["progress_done"],
+        "progress_total": row["progress_total"],
+        "estimate": json.loads(row["estimate_json"]),
+        "error_message": row["error_message"],
+    }
+
+
+@app.get("/api/runs/{run_id}/results", dependencies=[Depends(require_session_token)])
+def get_run_results(run_id: str) -> dict[str, Any]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    if not row["results_json"]:
+        raise HTTPException(status_code=409, detail=f"Run is {row['status']}; results not ready.")
+    return dict(json.loads(row["results_json"]))
+
+
+@app.get("/api/runs/{run_id}/trials", dependencies=[Depends(require_session_token)])
+def get_run_trials(
+    run_id: str,
+    axis: str | None = Query(default=None),
+    kind: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+) -> dict[str, Any]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    items = storage.list_trials(run_id, axis=axis, kind=kind, page=page, page_size=20)
+    return {"run_id": run_id, "page": page, "trials": items}
+
+
+@app.get("/api/runs/{run_id}/receipt", dependencies=[Depends(require_session_token)])
+def get_run_receipt(run_id: str) -> dict[str, Any]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    if not row["receipt_json"]:
+        raise HTTPException(status_code=409, detail="Receipt not ready.")
+    return dict(json.loads(row["receipt_json"]))
+
+
+@app.get("/api/sample", dependencies=[Depends(require_session_token)])
+def get_sample_run() -> dict[str, Any]:
+    sample_path = _BASE_DIR / "eval" / "sample_run.json"
+    if not sample_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="No recorded sample run found yet in eval/sample_run.json.",
+        )
+    return dict(json.loads(sample_path.read_text(encoding="utf-8")))
+
+
+_DIST_DIR = _BASE_DIR / "web" / "dist"
 if _DIST_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(_DIST_DIR), html=True), name="web")

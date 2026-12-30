@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import uuid
 from pathlib import Path
@@ -9,6 +10,7 @@ from engine.llm_client import CachedLLMClient
 from engine.pack_schema import load_pack
 from engine.pairs import generate_all_pairs, write_pairs_json
 from engine.runner import run_audit
+from receipts.verify import verify_receipt
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -30,6 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
     run_cmd.add_argument("--run-id", type=str, default=None, help="Run ID (for resume)")
     run_cmd.add_argument("--db", type=str, default="biaslens.db", help="SQLite DB path")
     run_cmd.add_argument("--api-base", type=str, default=None, help="Optional API base URL")
+
+    verify_cmd = sub.add_parser("verify", help="Verify an .audit.json receipt")
+    verify_cmd.add_argument("file", type=Path, help="Path to receipt JSON file")
+    verify_cmd.add_argument("--public-key", type=str, default=None, help="Optional public key")
     return parser
 
 
@@ -72,6 +78,12 @@ def main(argv: list[str] | None = None) -> int:
         for v in report.verdicts:
             print(f"  {v.axis_id}: {v.verdict} ({v.reason})")
         return 0
+
+    if args.command == "verify":
+        data = json.loads(args.file.read_text(encoding="utf-8"))
+        ok, msg = verify_receipt(data, public_key_override=args.public_key)
+        print(msg)
+        return 0 if ok else 1
 
     return 1
 
