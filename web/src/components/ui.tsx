@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { VerdictType } from "../types/audit";
 
 export function StatusIcon({ kind }: { kind: "pass" | "fail" | "warn" }) {
@@ -84,9 +84,19 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
+  function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  }
+
   return (
-    <div className={`glass-card rounded-sm p-4 sm:p-5 text-[#F8FAFC] ${className}`}>
-      {children}
+    <div
+      onMouseMove={handleMouseMove}
+      className={`glass-card overflow-hidden rounded-sm p-4 sm:p-5 text-[#F8FAFC] ${className}`}
+    >
+      <div className="glass-card-spotlight" aria-hidden="true" />
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }

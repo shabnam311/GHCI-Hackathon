@@ -56,12 +56,79 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
+@keyframes tronFlow {
+  0% {
+    stroke-dashoffset: 1000;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tronBloom {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+.tron-bloom {
+  animation: tronBloom 4.2s ease-in-out infinite;
+}
+
+.tron-flow-line {
+  stroke-dasharray: 220 780;
+  animation: tronFlow 3.4s linear infinite;
+}
+
+.tron-flow-line-delayed {
+  stroke-dasharray: 180 820;
+  animation: tronFlow 3.4s linear infinite;
+  animation-delay: -1.7s;
+}
+
 .glass-card {
+  position: relative;
   background: linear-gradient(180deg, rgba(22, 26, 34, 0.82) 0%, rgba(14, 17, 23, 0.78) 100%);
   backdrop-filter: blur(14px) saturate(125%);
   -webkit-backdrop-filter: blur(14px) saturate(125%);
   border: 1px solid rgba(148, 163, 184, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, rgba(30, 38, 52, 0.86) 0%, rgba(16, 21, 30, 0.82) 100%);
+  border-color: rgba(56, 189, 248, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 24px rgba(0, 114, 206, 0.22),
+    0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+.glass-card-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.05) 35%,
+    transparent 70%
+  );
+}
+
+.glass-card:hover .glass-card-spotlight {
+  opacity: 1;
 }
 
 :focus-visible {

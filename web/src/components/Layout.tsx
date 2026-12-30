@@ -91,16 +91,38 @@ export function Layout({
             </radialGradient>
           </defs>
 
-          {/* Wide ambient electric-blue bloom */}
-          <g filter="url(#imaxOuterGlow)" opacity="0.85">
-            <line x1="740" y1="-20" x2="-20" y2="410" stroke="#0072CE" strokeWidth="56" />
-            <line x1="835" y1="-20" x2="-20" y2="465" stroke="#0072CE" strokeWidth="56" />
+          {/* Wide ambient electric-blue bloom (live pulse) */}
+          <g filter="url(#imaxOuterGlow)" className="tron-bloom">
+            <line x1="740" y1="-20" x2="-20" y2="410" stroke="#0072CE" strokeWidth="58" />
+            <line x1="835" y1="-20" x2="-20" y2="465" stroke="#0072CE" strokeWidth="58" />
           </g>
 
           {/* Glowing core body of both stripes */}
           <g filter="url(#imaxCoreGlow)">
             <line x1="740" y1="-20" x2="-20" y2="410" stroke="url(#imaxBodyGrad)" strokeWidth="28" />
             <line x1="835" y1="-20" x2="-20" y2="465" stroke="url(#imaxBodyGrad)" strokeWidth="28" />
+          </g>
+
+          {/* Live Tron Legacy flowing energy streams along both stripes */}
+          <g filter="url(#imaxCoreGlow)" strokeLinecap="round">
+            <line
+              x1="740"
+              y1="-20"
+              x2="-20"
+              y2="410"
+              stroke="#E0F2FE"
+              strokeWidth="7"
+              className="tron-flow-line"
+            />
+            <line
+              x1="835"
+              y1="-20"
+              x2="-20"
+              y2="465"
+              stroke="#BAE6FD"
+              strokeWidth="7"
+              className="tron-flow-line-delayed"
+            />
           </g>
 
           {/* Crisp white specular edge from top-right lighting */}

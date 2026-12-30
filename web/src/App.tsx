@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { biaslensApi } from "./api";
 import { EvidencePage } from "./components/EvidencePage";
 import { Layout } from "./components/Layout";
-import { MachineIntro } from "./components/MachineIntro";
 import { NewAuditPage } from "./components/NewAuditPage";
 import { RemediationPage } from "./components/RemediationPage";
 import { ResultsPage } from "./components/ResultsPage";
@@ -28,7 +27,6 @@ export default function App() {
   const [receipt, setReceipt] = useState<AuditReceiptV1 | null>(null);
   const [evidenceAxis, setEvidenceAxis] = useState<string>("all");
   const [err, setErr] = useState<string | null>(null);
-  const auditSectionRef = useRef<HTMLDivElement>(null);
 
   const routeRunId = route.name === "new" ? activeRunId : route.runId;
 
@@ -112,23 +110,12 @@ export default function App() {
       onDemoStateChange={updateDemoState}
     >
       {route.name === "new" && (
-        <>
-          {demoState === "default" && (
-            <MachineIntro
-              onSkip={() =>
-                auditSectionRef.current?.scrollIntoView({ behavior: "smooth" })
-              }
-            />
-          )}
-          <div ref={auditSectionRef}>
-            <NewAuditPage
-              demoState={demoState}
-              error={err}
-              onStartRun={handleStartRun}
-              onTrySampleRun={handleTrySampleRun}
-            />
-          </div>
-        </>
+        <NewAuditPage
+          demoState={demoState}
+          error={err}
+          onStartRun={handleStartRun}
+          onTrySampleRun={handleTrySampleRun}
+        />
       )}
       {route.name === "progress" && (
         <RunProgressPage
