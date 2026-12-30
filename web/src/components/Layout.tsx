@@ -50,8 +50,8 @@ export function Layout({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col text-[#F8FAFC] relative overflow-x-hidden">
-      {/* Carbon black background + two IMAX-blue diagonal stripes (16:9 top-mid to left-mid) */}
+    <div className="min-h-screen flex flex-col text-[#F8FAFC] relative overflow-x-clip">
+      {/* Carbon black background + two glowing IMAX-blue diagonal stripes with white top-right lighting */}
       <div className="fixed inset-0 -z-20 carbon-backdrop pointer-events-none" aria-hidden="true">
         <svg
           viewBox="0 0 1600 900"
@@ -59,14 +59,64 @@ export function Layout({
           className="w-full h-full"
         >
           <defs>
-            <linearGradient id="imaxStripe" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#0088FF" stopOpacity="0.92" />
-              <stop offset="55%" stopColor="#0072CE" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#00529B" stopOpacity="0.82" />
+            <filter id="imaxOuterGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="20" result="blur" />
+            </filter>
+            <filter id="imaxCoreGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="whiteFlareBlur" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="26" />
+            </filter>
+            <linearGradient id="imaxBodyGrad" x1="840" y1="0" x2="0" y2="465" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#BAE6FD" />
+              <stop offset="14%" stopColor="#38BDF8" />
+              <stop offset="42%" stopColor="#0084FF" />
+              <stop offset="100%" stopColor="#004C99" />
             </linearGradient>
+            <linearGradient id="imaxSpecularGrad" x1="840" y1="0" x2="180" y2="365" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <stop offset="22%" stopColor="#E0F2FE" stopOpacity="0.85" />
+              <stop offset="52%" stopColor="#38BDF8" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#0072CE" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="topRightWhiteLight" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.88" />
+              <stop offset="35%" stopColor="#BAE6FD" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#0072CE" stopOpacity="0" />
+            </radialGradient>
           </defs>
-          <line x1="740" y1="-20" x2="-20" y2="410" stroke="url(#imaxStripe)" strokeWidth="34" />
-          <line x1="835" y1="-20" x2="-20" y2="465" stroke="url(#imaxStripe)" strokeWidth="34" />
+
+          {/* Wide ambient electric-blue bloom */}
+          <g filter="url(#imaxOuterGlow)" opacity="0.85">
+            <line x1="740" y1="-20" x2="-20" y2="410" stroke="#0072CE" strokeWidth="56" />
+            <line x1="835" y1="-20" x2="-20" y2="465" stroke="#0072CE" strokeWidth="56" />
+          </g>
+
+          {/* Glowing core body of both stripes */}
+          <g filter="url(#imaxCoreGlow)">
+            <line x1="740" y1="-20" x2="-20" y2="410" stroke="url(#imaxBodyGrad)" strokeWidth="28" />
+            <line x1="835" y1="-20" x2="-20" y2="465" stroke="url(#imaxBodyGrad)" strokeWidth="28" />
+          </g>
+
+          {/* Crisp white specular edge from top-right lighting */}
+          <line x1="744" y1="-18" x2="-16" y2="412" stroke="url(#imaxSpecularGrad)" strokeWidth="6" />
+          <line x1="839" y1="-18" x2="-16" y2="467" stroke="url(#imaxSpecularGrad)" strokeWidth="6" />
+
+          {/* Directional white light bloom hitting the upper-right of the stripes */}
+          <ellipse
+            cx="775"
+            cy="58"
+            rx="150"
+            ry="82"
+            transform="rotate(-29 775 58)"
+            fill="url(#topRightWhiteLight)"
+            filter="url(#whiteFlareBlur)"
+          />
         </svg>
       </div>
 
