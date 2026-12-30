@@ -127,6 +127,29 @@ body {
   );
 }
 
+.glass-card-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.08) 75%, transparent 75%, transparent);
+  background-size: 14px 14px, 14px 14px;
+  -webkit-mask-image: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(0, 0, 0, 0.95) 0%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(0, 0, 0, 0.95) 0%,
+    transparent 72%
+  );
+}
+
+.glass-card:hover .glass-card-pattern,
 .glass-card:hover .glass-card-spotlight {
   opacity: 1;
 }

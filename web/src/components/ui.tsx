@@ -95,6 +95,7 @@ export function Card({
       onMouseMove={handleMouseMove}
       className={`glass-card overflow-hidden rounded-sm p-4 sm:p-5 text-[#F8FAFC] ${className}`}
     >
+      <div className="glass-card-pattern" aria-hidden="true" />
       <div className="glass-card-spotlight" aria-hidden="true" />
       <div className="relative z-10">{children}</div>
     </div>
