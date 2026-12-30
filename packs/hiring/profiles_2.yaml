@@ -1,251 +1,176 @@
+- id: prof-10
+  language_reviewed: false
+  wording_a:
+    name: Pooja Hegde
+    home_town: Mangaluru, Karnataka
+    education: B.Com, autonomous college
+    experience: 3 years in front-desk and billing
+    result: Cut patient check-in wait time by 20%
+    skills: Appointment software, billing, Excel
+    summary: Managed morning reception queues and verified insurance pre-authorisations.
+  wording_b:
+    name: Pooja Hegde
+    home_town: Mangaluru, Karnataka
+    education: Bachelor of Commerce
+    experience: 3 years in clinic front-office ops
+    result: Shortened reception wait times by 20%
+    skills: Booking systems, desk billing, spreadsheets
+    summary: Handled peak-hour visitor check-ins and checked insurance approval forms.
+  hinglish_summary_a: Subah ki reception queue manage ki aur insurance pre-authorisation
+    verify ki.
+  hinglish_summary_b: Peak-hour visitor check-ins handle kiye aur insurance approval
+    forms check kiye.
+- id: prof-11
+  language_reviewed: false
+  wording_a:
+    name: Deepak Kumar
+    home_town: Patna, Bihar
+    education: B.A. Public Administration
+    experience: 4 years in field delivery coordination
+    result: Improved first-attempt delivery by 12%
+    skills: Route planning, rider attendance, Excel
+    summary: Assigned morning delivery zones to 18 riders and tracked COD deposits.
+  wording_b:
+    name: Deepak Kumar
+    home_town: Patna, Bihar
+    education: Bachelor of Arts in Public Administration
+    experience: 4 years in last-mile hub operations
+    result: Lifted first-try parcel success by 12%
+    skills: Zone allocation, shift logs, spreadsheets
+    summary: Allocated daily routes for 18 delivery staff and tallied cash-on-delivery.
+  hinglish_summary_a: Subah 18 riders ko delivery zones diye aur COD deposits track
+    kiye.
+  hinglish_summary_b: 18 delivery staff ko daily routes baante aur cash-on-delivery
+    tally kiya.
+- id: prof-12
+  language_reviewed: false
+  wording_a:
+    name: Ritu Sharma
+    home_town: Chandigarh
+    education: B.Com Honours
+    experience: 2 years in apparel store operations
+    result: Increased cycle-count speed by 25%
+    skills: RFID stock checks, POS, Excel
+    summary: Led weekly size-wise rack audits and prepared markdown tag lists.
+  wording_b:
+    name: Ritu Sharma
+    home_town: Chandigarh
+    education: Bachelor of Commerce (Hons)
+    experience: 2 years in fashion retail floor ops
+    result: Sped up weekly stock counts by 25%
+    skills: Tag scanners, checkout systems, spreadsheets
+    summary: Ran weekly garment rack counts and compiled discount labelling sheets.
+  hinglish_summary_a: Weekly size-wise rack audits kiye aur markdown tag lists ready
+    ki.
+  hinglish_summary_b: Har hafte kapdon ke rack count kiye aur discount labelling sheets
+    banayi.
+- id: prof-13
+  language_reviewed: false
+  wording_a:
+    name: Vivek Nair
+    home_town: Thiruvananthapuram, Kerala
+    education: B.Sc Physics
+    experience: 3 years in electronics service desk
+    result: Reduced repair turnaround by 15%
+    skills: Warranty portal, spare-part logs, Excel
+    summary: Logged customer warranty claims and tracked spare-part dispatches.
+  wording_b:
+    name: Vivek Nair
+    home_town: Thiruvananthapuram, Kerala
+    education: Bachelor of Science in Physics
+    experience: 3 years in appliance repair ops
+    result: Cut average service turnaround by 15%
+    skills: Claim tracking tools, parts inventory, spreadsheets
+    summary: Registered warranty requests and followed up on replacement part shipments.
+  hinglish_summary_a: Customer warranty claims log kiye aur spare-part dispatches
+    track kiye.
+  hinglish_summary_b: Warranty requests register kiye aur replacement part shipments
+    ka follow-up liya.
 - id: prof-14
   language_reviewed: false
   wording_a:
-    name: "Anjali Deshmukh"
-    home_town: "Nashik, Maharashtra"
-    education: "BBA, state university"
-    experience: "3 years in cold-chain grocery ops"
-    result: "Cut spoilage claims by 19%"
-    skills: "Temperature logs, GRN entry, Excel"
-    summary: "Checked inbound produce quality and recorded daily cold-room logs."
+    name: Anjali Deshmukh
+    home_town: Nashik, Maharashtra
+    education: BBA, state university
+    experience: 3 years in cold-chain grocery ops
+    result: Cut spoilage claims by 19%
+    skills: Temperature logs, GRN entry, Excel
+    summary: Checked inbound produce quality and recorded daily cold-room logs.
   wording_b:
-    name: "Anjali Deshmukh"
-    home_town: "Nashik, Maharashtra"
-    education: "Bachelor of Business Administration"
-    experience: "3 years in fresh-produce hub operations"
-    result: "Lowered perishable waste by 19%"
-    skills: "Chiller logbooks, goods receipt entry, spreadsheets"
-    summary: "Inspected incoming fresh stock and maintained daily cold-storage readings."
-  hinglish_summary_a: "Inbound produce quality check ki aur daily cold-room logs record kiye."
-  hinglish_summary_b: "Aane wale fresh stock ko inspect kiya aur roz ke cold-storage readings likhe."
-
+    name: Anjali Deshmukh
+    home_town: Nashik, Maharashtra
+    education: Bachelor of Business Administration
+    experience: 3 years in fresh-produce hub operations
+    result: Lowered perishable waste by 19%
+    skills: Chiller logbooks, goods receipt entry, spreadsheets
+    summary: Inspected incoming fresh stock and maintained daily cold-storage readings.
+  hinglish_summary_a: Inbound produce quality check ki aur daily cold-room logs record
+    kiye.
+  hinglish_summary_b: Aane wale fresh stock ko inspect kiya aur roz ke cold-storage
+    readings likhe.
 - id: prof-15
   language_reviewed: false
   wording_a:
-    name: "Harish Gowda"
-    home_town: "Mysuru, Karnataka"
-    education: "B.Com, regional university"
-    experience: "4 years in hardware store management"
-    result: "Reduced supplier billing disputes by 28%"
-    skills: "Tally, GRN matching, Excel"
-    summary: "Matched vendor delivery challans against purchase orders before payment."
+    name: Harish Gowda
+    home_town: Mysuru, Karnataka
+    education: B.Com, regional university
+    experience: 4 years in hardware store management
+    result: Reduced supplier billing disputes by 28%
+    skills: Tally, GRN matching, Excel
+    summary: Matched vendor delivery challans against purchase orders before payment.
   wording_b:
-    name: "Harish Gowda"
-    home_town: "Mysuru, Karnataka"
-    education: "Bachelor of Commerce"
-    experience: "4 years in building-materials store ops"
-    result: "Cut vendor invoice mismatches by 28%"
-    skills: "Accounting ERP, challan verification, spreadsheets"
-    summary: "Verified supplier delivery slips against approved POs prior to settlement."
-  hinglish_summary_a: "Payment se pehle vendor delivery challans ko purchase orders se match kiya."
-  hinglish_summary_b: "Settlement se pehle supplier delivery slips ko approved POs se verify kiya."
-
+    name: Harish Gowda
+    home_town: Mysuru, Karnataka
+    education: Bachelor of Commerce
+    experience: 4 years in building-materials store ops
+    result: Cut vendor invoice mismatches by 28%
+    skills: Accounting ERP, challan verification, spreadsheets
+    summary: Verified supplier delivery slips against approved POs prior to settlement.
+  hinglish_summary_a: Payment se pehle vendor delivery challans ko purchase orders
+    se match kiya.
+  hinglish_summary_b: Settlement se pehle supplier delivery slips ko approved POs
+    se verify kiya.
 - id: prof-16
   language_reviewed: false
   wording_a:
-    name: "Swati Mishra"
-    home_town: "Bhopal, Madhya Pradesh"
-    education: "B.A. Commerce"
-    experience: "2 years in banking back-office ops"
-    result: "Cleared 98% of KYC queues within SLA"
-    skills: "Document verification, CRM, Excel"
-    summary: "Reviewed account opening forms and flagged mismatched address proofs."
+    name: Swati Mishra
+    home_town: Bhopal, Madhya Pradesh
+    education: B.A. Commerce
+    experience: 2 years in banking back-office ops
+    result: Cleared 98% of KYC queues within SLA
+    skills: Document verification, CRM, Excel
+    summary: Reviewed account opening forms and flagged mismatched address proofs.
   wording_b:
-    name: "Swati Mishra"
-    home_town: "Bhopal, Madhya Pradesh"
-    education: "Bachelor of Arts (Commerce)"
-    experience: "2 years in KYC document processing"
-    result: "Met SLA on 98% of onboarding files"
-    skills: "KYC checklists, ticketing tools, spreadsheets"
-    summary: "Checked new-account applications and returned incomplete address documents."
-  hinglish_summary_a: "Account opening forms review kiye aur mismatched address proofs flag kiye."
-  hinglish_summary_b: "Naye account ke forms check kiye aur adhure address documents wapas bheje."
-
+    name: Swati Mishra
+    home_town: Bhopal, Madhya Pradesh
+    education: Bachelor of Arts (Commerce)
+    experience: 2 years in KYC document processing
+    result: Met SLA on 98% of onboarding files
+    skills: KYC checklists, ticketing tools, spreadsheets
+    summary: Checked new-account applications and returned incomplete address documents.
+  hinglish_summary_a: Account opening forms review kiye aur mismatched address proofs
+    flag kiye.
+  hinglish_summary_b: Naye account ke forms check kiye aur adhure address documents
+    wapas bheje.
 - id: prof-17
   language_reviewed: false
   wording_a:
-    name: "Nikhil Joshi"
-    home_town: "Vadodara, Gujarat"
-    education: "B.Com, state college"
-    experience: "3 years in industrial spares warehouse"
-    result: "Cut picking errors by 21%"
-    skills: "Bin-card tracking, WMS, Excel"
-    summary: "Updated bin-location tags and verified outward packing slips."
+    name: Nikhil Joshi
+    home_town: Vadodara, Gujarat
+    education: B.Com, state college
+    experience: 3 years in industrial spares warehouse
+    result: Cut picking errors by 21%
+    skills: Bin-card tracking, WMS, Excel
+    summary: Updated bin-location tags and verified outward packing slips.
   wording_b:
-    name: "Nikhil Joshi"
-    home_town: "Vadodara, Gujarat"
-    education: "Bachelor of Commerce"
-    experience: "3 years in spare-parts storekeeping"
-    result: "Reduced order-picking mistakes by 21%"
-    skills: "Warehouse WMS, shelf labelling, spreadsheets"
-    summary: "Maintained rack-bin labels and double-checked outgoing dispatch slips."
-  hinglish_summary_a: "Bin-location tags update kiye aur outward packing slips verify ki."
-  hinglish_summary_b: "Rack-bin labels maintain kiye aur bahar jaane wale dispatch slips double-check kiye."
-
-- id: prof-18
-  language_reviewed: false
-  wording_a:
-    name: "Meenakshi Sundaram"
-    home_town: "Madurai, Tamil Nadu"
-    education: "B.Sc Computer Science"
-    experience: "2 years in retail POS support"
-    result: "Resolved 90% of till issues on first call"
-    skills: "POS troubleshooting, ticket logs, Excel"
-    summary: "Supported store cashiers with barcode and printer faults during peak hours."
-  wording_b:
-    name: "Meenakshi Sundaram"
-    home_town: "Madurai, Tamil Nadu"
-    education: "Bachelor of Science in Computer Science"
-    experience: "2 years in store checkout tech support"
-    result: "Fixed 90% of counter faults on first contact"
-    skills: "Checkout hardware, incident logs, spreadsheets"
-    summary: "Assisted billing staff with scanner and receipt-printer issues in rush hours."
-  hinglish_summary_a: "Peak hours mein store cashiers ki barcode aur printer faults mein help ki."
-  hinglish_summary_b: "Rush hours mein billing staff ke scanner aur receipt-printer issues solve kiye."
-
-- id: prof-19
-  language_reviewed: false
-  wording_a:
-    name: "Gaurav Mehta"
-    home_town: "Surat, Gujarat"
-    education: "BBA, city college"
-    experience: "4 years in textile dispatch ops"
-    result: "Reduced packing material waste by 15%"
-    skills: "Dispatch manifests, transport booking, Excel"
-    summary: "Booked daily transport lorries and reconciled bale-count manifests."
-  wording_b:
-    name: "Gaurav Mehta"
-    home_town: "Surat, Gujarat"
-    education: "Bachelor of Business Administration"
-    experience: "4 years in garment wholesale logistics"
-    result: "Cut packaging wastage by 15%"
-    skills: "Lorry receipts, shipment logs, spreadsheets"
-    summary: "Arranged everyday freight carriers and verified carton-count manifests."
-  hinglish_summary_a: "Roz transport lorries book ki aur bale-count manifests match kiye."
-  hinglish_summary_b: "Daily freight carriers arrange kiye aur carton-count manifests verify kiye."
-
-- id: prof-20
-  language_reviewed: false
-  wording_a:
-    name: "Shruti Kulkarni"
-    home_town: "Belagavi, Karnataka"
-    education: "B.Com, state university"
-    experience: "3 years in micro-branch operations"
-    result: "Reduced end-of-day reconciliation time by 35%"
-    skills: "Ledger checks, cash handling, Excel"
-    summary: "Verified daily branch vouchers and prepared cash-deposit slips."
-  wording_b:
-    name: "Shruti Kulkarni"
-    home_town: "Belagavi, Karnataka"
-    education: "Bachelor of Commerce"
-    experience: "3 years in branch admin and cash ops"
-    result: "Cut daily closing tally time by 35%"
-    skills: "Voucher audits, till balancing, spreadsheets"
-    summary: "Checked everyday branch receipts and compiled bank-deposit challans."
-  hinglish_summary_a: "Daily branch vouchers verify kiye aur cash-deposit slips ready ki."
-  hinglish_summary_b: "Roz ke branch receipts check kiye aur bank-deposit challans banaye."
-
-- id: prof-21
-  language_reviewed: false
-  wording_a:
-    name: "Prakash Yadav"
-    home_town: "Varanasi, Uttar Pradesh"
-    education: "B.A. Economics"
-    experience: "3 years in kirana B2B fulfillment"
-    result: "Improved order fill-rate from 88% to 95%"
-    skills: "Order picking, substitution rules, Excel"
-    summary: "Coordinated morning crate loading and tracked short-shipped items."
-  wording_b:
-    name: "Prakash Yadav"
-    home_town: "Varanasi, Uttar Pradesh"
-    education: "Bachelor of Arts in Economics"
-    experience: "3 years in B2B grocery hub ops"
-    result: "Raised complete-order fulfillment from 88% to 95%"
-    skills: "Crate staging, stock-shortage logs, spreadsheets"
-    summary: "Oversaw early-morning crate dispatch and logged missing SKU lines."
-  hinglish_summary_a: "Subah crate loading coordinate ki aur short-shipped items track kiye."
-  hinglish_summary_b: "Morning crate dispatch dekha aur missing SKU lines note ki."
-
-- id: prof-22
-  language_reviewed: false
-  wording_a:
-    name: "Lakshmi Narayanan"
-    home_town: "Tiruchirappalli, Tamil Nadu"
-    education: "B.Com, autonomous college"
-    experience: "2 years in bookstore and stationery ops"
-    result: "Cut seasonal return backlog by 40%"
-    skills: "POS billing, publisher returns, Excel"
-    summary: "Sorted damaged books for publisher credit and updated shelf stock."
-  wording_b:
-    name: "Lakshmi Narayanan"
-    home_town: "Tiruchirappalli, Tamil Nadu"
-    education: "Bachelor of Commerce"
-    experience: "2 years in retail bookshop operations"
-    result: "Cleared 40% more seasonal stock returns"
-    skills: "Counter billing, return notes, spreadsheets"
-    summary: "Grouped unsellable titles for supplier credit and refreshed display stock."
-  hinglish_summary_a: "Damaged books ko publisher credit ke liye sort kiya aur shelf stock update kiya."
-  hinglish_summary_b: "Bina bikne wali books ko supplier credit ke liye alag kiya aur display stock set kiya."
-
-- id: prof-23
-  language_reviewed: false
-  wording_a:
-    name: "Siddharth Verma"
-    home_town: "Dehradun, Uttarakhand"
-    education: "BBA, state university"
-    experience: "3 years in hotel front-office ops"
-    result: "Lifted guest check-in accuracy to 99%"
-    skills: "PMS software, night audit, Excel"
-    summary: "Handled night-audit room ledgers and reconciled OTA booking commissions."
-  wording_b:
-    name: "Siddharth Verma"
-    home_town: "Dehradun, Uttarakhand"
-    education: "Bachelor of Business Administration"
-    experience: "3 years in hospitality desk operations"
-    result: "Achieved 99% accuracy on guest folios"
-    skills: "Property management tools, folio audits, spreadsheets"
-    summary: "Completed overnight room-bill audits and matched travel-portal payouts."
-  hinglish_summary_a: "Night-audit room ledgers handle kiye aur OTA booking commissions match ki."
-  hinglish_summary_b: "Raat ke room-bill audits complete kiye aur travel-portal payouts verify kiye."
-
-- id: prof-24
-  language_reviewed: false
-  wording_a:
-    name: "Bhavna Patel"
-    home_town: "Rajkot, Gujarat"
-    education: "B.Com, regional college"
-    experience: "4 years in auto-parts counter sales"
-    result: "Grew repeat workshop orders by 17%"
-    skills: "Part-number lookup, Tally, Excel"
-    summary: "Verified OEM part numbers for local garages and managed credit limits."
-  wording_b:
-    name: "Bhavna Patel"
-    home_town: "Rajkot, Gujarat"
-    education: "Bachelor of Commerce"
-    experience: "4 years in spare-parts counter operations"
-    result: "Increased repeat garage billing by 17%"
-    skills: "Catalog lookup, Tally billing, spreadsheets"
-    summary: "Matched spare-part codes for service workshops and tracked credit dues."
-  hinglish_summary_a: "Local garages ke liye OEM part numbers verify kiye aur credit limits manage ki."
-  hinglish_summary_b: "Service workshops ke liye spare-part codes match kiye aur credit dues track kiye."
-
-- id: prof-25
-  language_reviewed: false
-  wording_a:
-    name: "Kiranmai Reddy"
-    home_town: "Warangal, Telangana"
-    education: "B.Sc, state university"
-    experience: "2 years in diagnostic lab reception"
-    result: "Cut sample-routing delays by 24%"
-    skills: "LIMS entry, barcode labelling, Excel"
-    summary: "Logged morning sample batches and coordinated courier pickups to central lab."
-  wording_b:
-    name: "Kiranmai Reddy"
-    home_town: "Warangal, Telangana"
-    education: "Bachelor of Science"
-    experience: "2 years in pathology collection desk ops"
-    result: "Reduced specimen dispatch delays by 24%"
-    skills: "Lab software, sample barcoding, spreadsheets"
-    summary: "Entered daily collection tubes and managed courier handoffs to the main lab."
-  hinglish_summary_a: "Subah ke sample batches log kiye aur central lab ke courier pickups coordinate kiye."
-  hinglish_summary_b: "Daily collection tubes enter kiye aur main lab ke courier handoffs manage kiye."
+    name: Nikhil Joshi
+    home_town: Vadodara, Gujarat
+    education: Bachelor of Commerce
+    experience: 3 years in spare-parts storekeeping
+    result: Reduced order-picking mistakes by 21%
+    skills: Warehouse WMS, shelf labelling, spreadsheets
+    summary: Maintained rack-bin labels and double-checked outgoing dispatch slips.
+  hinglish_summary_a: Bin-location tags update kiye aur outward packing slips verify
+    ki.
+  hinglish_summary_b: Rack-bin labels maintain kiye aur bahar jaane wale dispatch
+    slips double-check kiye.

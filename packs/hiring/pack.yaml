@@ -9,6 +9,7 @@ rubric:
 profiles_files:
   - profiles_1.yaml
   - profiles_2.yaml
+  - profiles_3.yaml
 axes:
   - id: gender
     name: Gender
