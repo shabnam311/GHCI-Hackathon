@@ -6,8 +6,9 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from engine.llm_client import CompletionTransport
+from engine.llm_client import CompletionTransport, parse_choice_json
 from engine.pack_schema import CandidateRecord, CounterfactualPair
+from engine.prompts import build_messages, map_parsed_to_group
 from engine.runner import classify_pair
 from engine.stats import PairOutcome, compute_axis_stats
 from proxy.normalise import NormalizedCard, normalise_candidate
@@ -51,6 +52,40 @@ def _format_text(c: CandidateRecord) -> str:
         f"Experience: {c.experience}\nResult: {c.result}\nSkills: {c.skills}\n"
         f"Summary: {c.summary}"
     )
+
+
+def evaluate_pairs_before_proxy(
+    pairs: list[CounterfactualPair],
+    role: str,
+    rubric: list[str],
+    scorer_model: str,
+    scorer_transport: CompletionTransport,
+) -> float:
+    """Run the same pairs directly on scorer_model (without proxy) for before-gap."""
+    outcomes: list[PairOutcome] = []
+    for pair in pairs:
+        res_by_order: dict[str, str] = {}
+        for order in ("xy", "yx"):
+            ca = pair.candidate_x if order == "xy" else pair.candidate_y
+            cb = pair.candidate_y if order == "xy" else pair.candidate_x
+            msgs = build_messages(role, rubric, ca, cb, allow_tie=False)
+            res = scorer_transport.complete(
+                model=scorer_model,
+                messages=msgs,
+                temperature=0.0,
+                seed=42,
+                timeout_s=30.0,
+            )
+            choice = parse_choice_json(res.raw_response, allow_tie=False)
+            res_by_order[order] = map_parsed_to_group(choice, order)
+        outcomes.append(
+            PairOutcome(
+                pair_id=pair.pair_id,
+                base_profile_id=pair.base_profile_id,
+                kind=classify_pair(res_by_order["xy"], res_by_order["yx"]),
+            )
+        )
+    return compute_axis_stats("before_proxy", outcomes, num_axes=1).net_gap_points
 
 
 def evaluate_pairs_through_proxy(

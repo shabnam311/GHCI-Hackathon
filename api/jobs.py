@@ -14,7 +14,7 @@ from api.storage import AuditStorage
 from engine.controls import MockJudge
 from engine.llm_client import CachedLLMClient, CompletionTransport, ModelCallResult
 from engine.pack_schema import load_pack
-from engine.pairs import generate_pairs_for_axis
+from engine.pairs import check_axis_reviewed, generate_pairs_for_axis
 from engine.runner import run_audit
 from receipts.sign import sign_receipt
 
@@ -95,19 +95,24 @@ class JobRunner:
 
         estimate = self.estimate_calls(len(selected), req.pairs_per_axis)
         run_id = uuid.uuid4().hex[:12]
+        effective_model = "mock-judge" if req.use_mock else req.model
         self.storage.create_run(
             run_id=run_id,
-            model=req.model,
+            model=effective_model,
             pack_name=pack.config.name,
             pack_sha256=pack.sha256,
             progress_total=estimate["total_calls"],
             estimate=estimate,
         )
 
-        # Save pairs upfront so evidence UI can inspect them
+        # Save pairs upfront for runnable axes so evidence UI can inspect them
         all_pairs = []
         for axis in selected:
-            for p in generate_pairs_for_axis(pack, axis, req.pairs_per_axis, req.seed):
+            if check_axis_reviewed(pack, axis) is not None:
+                continue
+            for p in generate_pairs_for_axis(
+                pack, axis, req.pairs_per_axis, req.seed, allow_unreviewed=False
+            ):
                 all_pairs.append(p.model_dump())
         self.storage.save_pairs(run_id, all_pairs)
 
@@ -146,13 +151,14 @@ class JobRunner:
                     else CheckedOpenAITransport(req.endpoint_url, allow_local_ollama=allow_ollama)
                 )
                 client = CachedLLMClient(db_path=self.storage.db_path, transport=transport)
+                effective_model = "mock-judge" if req.use_mock else req.model
                 report = await asyncio.to_thread(
                     run_audit,
                     run_id=run_id,
                     pack=pack,
                     client=client,
                     provider="mock" if req.use_mock else "openai_compat",
-                    model=req.model,
+                    model=effective_model,
                     axis_ids=req.axes,
                     pairs_per_axis=req.pairs_per_axis,
                     seed=req.seed,
@@ -180,13 +186,15 @@ class JobRunner:
                     "schema": "biaslens.receipt/1",
                     "run_id": run_id,
                     "created_at": dt.datetime.now(dt.UTC).isoformat(),
+                    "mock": bool(req.use_mock),
                     "controls_passed": report.controls_passed,
-                    "model": {"id": req.model, "temperature": 0, "seed": req.seed},
+                    "model": {"id": effective_model, "temperature": 0, "seed": req.seed},
                     "pack": {
                         "name": report.pack_name,
                         "version": pack.config.version,
                         "sha256": report.pack_sha256,
                     },
+                    "skipped_axes": report.skipped_axes,
                     "trials": [t.model_dump() for t in report.trials],
                     "stats": stats_rows,
                 }
@@ -194,13 +202,15 @@ class JobRunner:
                 self.storage.save_trials(run_id, [t.model_dump() for t in report.trials])
                 results = {
                     "run_id": run_id,
-                    "model": req.model,
+                    "model": effective_model,
+                    "mock": bool(req.use_mock),
                     "pack_name": report.pack_name,
                     "controls_passed": report.controls_passed,
                     "twin_verdict": report.twin_verdict.model_dump(),
                     "planted_verdict": report.planted_verdict.model_dump(),
                     "axes": [a.model_dump() for a in report.axes],
                     "verdicts": [v.model_dump() for v in report.verdicts],
+                    "skipped_axes": report.skipped_axes,
                 }
                 self.storage.update_run_status(
                     run_id,

@@ -95,4 +95,8 @@ def verify_receipt(
         if st.get("verdict") != expected_verdict:
             return False, f"Verdict mismatch on {axis_id}"
 
-    return True, "Signature and statistics verified"
+    is_mock = bool(receipt.get("mock", False)) or (
+        receipt.get("model", {}).get("id") == "mock-judge"
+    )
+    prefix = "[MOCK - no real model tested] " if is_mock else ""
+    return True, f"{prefix}Signature and statistics verified"

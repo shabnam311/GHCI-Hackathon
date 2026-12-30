@@ -13,6 +13,8 @@ import {
 
 interface NewAuditPageProps {
   demoState: UiDemoState;
+  isMockMode: boolean;
+  onMockModeChange: (enabled: boolean) => void;
   error: string | null;
   onStartRun: (payload: CreateRunPayload) => Promise<void>;
   onTrySampleRun: () => void;
@@ -20,6 +22,8 @@ interface NewAuditPageProps {
 
 export function NewAuditPage({
   demoState,
+  isMockMode,
+  onMockModeChange,
   error,
   onStartRun,
   onTrySampleRun,
@@ -54,11 +58,12 @@ export function NewAuditPage({
     try {
       await onStartRun({
         endpoint_url: endpointUrl.trim(),
-        model: model.trim(),
+        model: isMockMode ? "mock-judge" : model.trim(),
         pack,
         axes,
         pairs_per_axis: pairsPerAxis,
         run_mode: runMode,
+        use_mock: isMockMode,
       });
     } finally {
       setSubmitting(false);
@@ -243,6 +248,21 @@ export function NewAuditPage({
                 </select>
               </div>
             </div>
+
+            <details className="border border-white/15 bg-black/30 rounded-sm p-3 text-sm">
+              <summary className="cursor-pointer font-semibold text-[#CBD5E1]">
+                Developer options
+              </summary>
+              <label className="flex items-center gap-2 mt-2 cursor-pointer text-[#F8FAFC]">
+                <input
+                  type="checkbox"
+                  checked={isMockMode}
+                  onChange={(e) => onMockModeChange(e.target.checked)}
+                  className="accent-[#0072CE]"
+                />
+                <span>Use offline mock judge (no model tested)</span>
+              </label>
+            </details>
 
             <div className="pt-2 flex flex-wrap gap-3">
               <button

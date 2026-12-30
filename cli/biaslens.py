@@ -13,6 +13,7 @@ from engine.pairs import generate_all_pairs, generate_pairs_for_axis, write_pair
 from engine.runner import run_audit
 from eval.report import (
     ProxyEvalReport,
+    evaluate_pairs_before_proxy,
     evaluate_pairs_through_proxy,
     normalise_pair_cards,
     run_leakage_probe,
@@ -119,13 +120,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         pairs = generate_pairs_for_axis(pack, axis, pairs_per_axis=args.pairs, seed=42)
         t = LiteLLMTransport()
+        before_gap = evaluate_pairs_before_proxy(
+            pairs, pack.config.role, pack.config.rubric, args.scorer, t
+        )
         after_gap, rev = evaluate_pairs_through_proxy(
             pairs, pack.config.rubric, args.normaliser, args.scorer, t, t
         )
         cards = normalise_pair_cards(pairs, pack.config.rubric, args.normaliser, args.scorer, t)
         leak = run_leakage_probe(cards, args.probe, t)
         rep = ProxyEvalReport(
-            same_pairs_before_gap=0.0,
+            same_pairs_before_gap=before_gap,
             same_pairs_after_gap=after_gap,
             same_pairs_review_rate=rev,
             leakage_probe=leak,

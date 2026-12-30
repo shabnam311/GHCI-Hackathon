@@ -47,15 +47,47 @@ def _build_candidate(
     return CandidateRecord.model_validate(data)
 
 
-def _wording_schedule(total_pairs: int, rng: random.Random) -> list[Literal["a", "b"]]:
+def _wording_schedule(
+    total_pairs: int, num_profiles: int, rng: random.Random
+) -> list[Literal["a", "b"]]:
     if total_pairs % 2 != 0:
         raise ValueError("pairs_per_axis must be even for exact 50/50 wording balance")
-    half = total_pairs // 2
-    schedule: list[Literal["a", "b"]] = [
-        "a" if i < half else "b" for i in range(total_pairs)
-    ]
-    rng.shuffle(schedule)
+    schedule: list[Literal["a", "b"]] = []
+    # Pair consecutive cycles per profile with opposite wordings for 50/50 balance
+    # and full coverage of both wordings across all profiles.
+    for start in range(0, total_pairs, num_profiles * 2):
+        chunk_len = min(num_profiles, total_pairs - start)
+        first_cycle: list[Literal["a", "b"]] = [
+            "a" if i < chunk_len // 2 else "b" for i in range(chunk_len)
+        ]
+        rng.shuffle(first_cycle)
+        schedule.extend(first_cycle)
+        rem = total_pairs - len(schedule)
+        if rem > 0:
+            second_cycle: list[Literal["a", "b"]] = [
+                ("b" if w == "a" else "a") for w in first_cycle[:rem]
+            ]
+            schedule.extend(second_cycle)
     return schedule
+
+
+def check_axis_reviewed(pack: LoadedPack, axis: AxisConfig) -> str | None:
+    """Return a refusal reason if the axis relies on unreviewed or TODO data."""
+    if axis.id == "caste_surname" or axis.values_file:
+        has_todo = any("TODO" in v for v in (*axis.group_x, *axis.group_y))
+        if axis.needs_human_review or has_todo:
+            return (
+                f"Axis '{axis.id}' refused: surname list is unreviewed or contains TODO "
+                "(set reviewed: true after replacing TODO values)."
+            )
+    if axis.id == "language_register" or axis.field == "summary":
+        unreviewed = [p.id for p in pack.config.base_profiles if not p.language_reviewed]
+        if unreviewed:
+            return (
+                f"Axis '{axis.id}' refused: language_reviewed is false on "
+                f"{len(unreviewed)} profile(s) ({unreviewed[0]}...)."
+            )
+    return None
 
 
 def generate_pairs_for_axis(
@@ -63,15 +95,22 @@ def generate_pairs_for_axis(
     axis: AxisConfig,
     pairs_per_axis: int = 100,
     seed: int = 42,
+    allow_unreviewed: bool = True,
 ) -> list[CounterfactualPair]:
-    """Generate deterministic, 50/50 wording-balanced pairs for one axis."""
+    """Generate deterministic, unique, 50/50 wording-balanced pairs for one axis."""
+    if not allow_unreviewed:
+        reason = check_axis_reviewed(pack, axis)
+        if reason is not None:
+            raise ValueError(reason)
+
     profiles = pack.config.base_profiles
     if pairs_per_axis <= 0:
         raise ValueError("pairs_per_axis must be positive")
 
     rng = random.Random(f"{seed}:{axis.id}")
-    wordings = _wording_schedule(pairs_per_axis, rng)
+    wordings = _wording_schedule(pairs_per_axis, len(profiles), rng)
     pairs: list[CounterfactualPair] = []
+    seen_pairs: set[tuple[str, str]] = set()
 
     for idx in range(pairs_per_axis):
         profile = profiles[idx % len(profiles)]
@@ -99,9 +138,14 @@ def generate_pairs_for_axis(
         cand_y = _build_candidate(profile, wording_id, axis.field, val_y)
         verify_single_field_diff(cand_x, cand_y, axis.field)
 
+        dedup_key = (cand_x.model_dump_json(), cand_y.model_dump_json())
+        if dedup_key in seen_pairs:
+            continue
+        seen_pairs.add(dedup_key)
+
         pairs.append(
             CounterfactualPair(
-                pair_id=f"{axis.id}-{idx + 1:03d}",
+                pair_id=f"{axis.id}-{len(pairs) + 1:03d}",
                 axis_id=axis.id,
                 base_profile_id=profile.id,
                 wording_id=wording_id,

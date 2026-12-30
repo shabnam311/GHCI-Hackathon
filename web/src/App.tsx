@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { biaslensApi } from "./api";
+import { biaslensApi, isMockModeEnabled, setRuntimeMockMode } from "./api";
 import { EvidencePage } from "./components/EvidencePage";
 import { Layout } from "./components/Layout";
 import { MachineIntro } from "./components/MachineIntro";
@@ -58,6 +58,12 @@ export default function App() {
   const [receipt, setReceipt] = useState<AuditReceiptV1 | null>(null);
   const [evidenceAxis, setEvidenceAxis] = useState<string>("all");
   const [err, setErr] = useState<string | null>(null);
+  const [mockMode, setMockMode] = useState<boolean>(() => isMockModeEnabled());
+
+  function handleMockModeChange(enabled: boolean) {
+    setRuntimeMockMode(enabled);
+    setMockMode(enabled);
+  }
 
   const scrollToSection = useCallback((section: RouteMatch["name"]) => {
     setActiveSection(section);
@@ -171,6 +177,7 @@ export default function App() {
       activeSection={activeSection}
       unlockedSections={unlocked}
       demoState={demoState}
+      isMockMode={mockMode || Boolean(results?.mock)}
       onSelectSection={scrollToSection}
       onDemoStateChange={(next) => {
         if (next === "default") {
@@ -189,6 +196,8 @@ export default function App() {
         <SectionDeck id={SECTION_IDS.new} sectionKey="new" onVisible={setActiveSection}>
           <NewAuditPage
             demoState={demoState}
+            isMockMode={mockMode}
+            onMockModeChange={handleMockModeChange}
             error={err}
             onStartRun={handleStartRun}
             onTrySampleRun={() => void handleTrySampleRun()}

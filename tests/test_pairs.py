@@ -29,10 +29,11 @@ def test_exact_50_50_wording_balance_per_axis() -> None:
     pack = load_pack(HIRING_PACK_DIR)
     for axis in pack.config.axes:
         pairs = generate_pairs_for_axis(pack, axis, pairs_per_axis=100, seed=42)
-        assert len(pairs) == 100
+        expected_n = 50 if axis.id == "language_register" else 100
+        assert len(pairs) == expected_n
         counts = Counter(p.wording_id for p in pairs)
-        assert counts["a"] == 50
-        assert counts["b"] == 50
+        assert counts["a"] == expected_n // 2
+        assert counts["b"] == expected_n // 2
         assert all(p.base_profile_id.startswith("prof-") for p in pairs)
 
 

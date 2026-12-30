@@ -85,6 +85,21 @@ export function ResultsPage({
         </div>
       </div>
 
+      {results.skipped_axes && results.skipped_axes.length > 0 && (
+        <Card className="border-[#F59E0B]/50">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#FCD34D] mb-2">
+            Skipped unreviewed axes
+          </h2>
+          <ul className="space-y-1 text-sm text-[#FDE68A]">
+            {results.skipped_axes.map((item) => (
+              <li key={item.axis_id}>
+                <strong className="mono">{item.axis_id}</strong>: {item.reason}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className="border-white/25">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="space-y-1">

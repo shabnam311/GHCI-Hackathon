@@ -7,6 +7,7 @@ interface LayoutProps {
   activeSection: RouteMatch["name"];
   unlockedSections: Record<RouteMatch["name"], boolean>;
   demoState: UiDemoState;
+  isMockMode: boolean;
   onSelectSection: (section: RouteMatch["name"]) => void;
   onDemoStateChange: (state: UiDemoState) => void;
   children: ReactNode;
@@ -25,6 +26,7 @@ export function Layout({
   activeSection,
   unlockedSections,
   demoState,
+  isMockMode,
   onSelectSection,
   onDemoStateChange,
   children,
@@ -144,6 +146,16 @@ export function Layout({
         className="fixed -inset-y-48 inset-x-0 -z-10 gloss-scroll-sheen pointer-events-none"
         aria-hidden="true"
       />
+
+      {/* Permanent banner when mock mode is active */}
+      {isMockMode && (
+        <div
+          role="note"
+          className="bg-[#ffe45c] text-[#14213d] px-4 py-1.5 text-center text-sm font-bold border-b border-[#14213d]/20"
+        >
+          Mock data. No model was tested.
+        </div>
+      )}
 
       {/* Dev state switcher bar */}
       <div className="border-b border-white/10 bg-black/60 backdrop-blur-md px-3 py-1.5 text-xs">

@@ -56,6 +56,7 @@ export interface CreateRunPayload {
   pairs_per_axis: number;
   run_mode: RunMode;
   api_key?: string;
+  use_mock?: boolean;
 }
 
 export interface RunEstimate {
@@ -140,6 +141,7 @@ export interface ControlStatus {
 export interface RunResults {
   run_id: string;
   model: string;
+  mock?: boolean;
   pack_name: PackId;
   run_mode: RunMode;
   created_at: string;
@@ -156,6 +158,7 @@ export interface RunResults {
   partial_failure_note?: string;
   axes: AxisStats[];
   verdicts: AxisVerdict[];
+  skipped_axes?: { axis_id: string; reason: string }[];
   sample_note?: string;
 }
 

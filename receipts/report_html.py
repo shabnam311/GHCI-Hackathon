@@ -13,8 +13,15 @@ def render_receipt_html(receipt: dict[str, Any]) -> str:
     model_id = esc(str(receipt.get("model", {}).get("id", "")))
     pack_name = esc(str(receipt.get("pack", {}).get("name", "")))
     controls_ok = bool(receipt.get("controls_passed", False))
-    stats = receipt.get("stats", [])
+    is_mock = bool(receipt.get("mock", False)) or model_id == "mock-judge"
+    mock_banner = (
+        '<p style="background:#ffe45c;padding:.5rem;font-weight:700">'
+        "MOCK RUN — Mock data. No real model was tested.</p>"
+        if is_mock
+        else ""
+    )
     sig = receipt.get("signature", {})
+    stats = receipt.get("stats", [])
 
     rows_html = []
     for st in stats:
@@ -42,6 +49,7 @@ th,td{{border:1px solid #c5cdda;padding:.5rem;text-align:left}}
 </style>
 </head>
 <body>
+{mock_banner}
 <h1>BiasLens Audit Report</h1>
 <p class="muted">Run ID: {run_id} | Created: {created} | Model: {model_id} | Pack: {pack_name}</p>
 <p>Controls passed: <strong>{"Yes" if controls_ok else "No"}</strong></p>

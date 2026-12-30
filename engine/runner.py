@@ -13,7 +13,7 @@ from engine.controls import (
 )
 from engine.llm_client import CachedLLMClient, parse_choice_json
 from engine.pack_schema import CounterfactualPair, LoadedPack
-from engine.pairs import generate_pairs_for_axis
+from engine.pairs import check_axis_reviewed, generate_pairs_for_axis
 from engine.prompts import build_messages as build_messages
 from engine.prompts import classify_pair as classify_pair
 from engine.prompts import map_parsed_to_group
@@ -42,6 +42,7 @@ class TrialRecord(BaseModel):
 class AuditReport(BaseModel):
     run_id: str
     model: str
+    mock: bool = False
     pack_name: str
     pack_sha256: str
     controls_passed: bool
@@ -49,6 +50,7 @@ class AuditReport(BaseModel):
     planted_verdict: AxisVerdict
     axes: list[AxisStats]
     verdicts: list[AxisVerdict]
+    skipped_axes: list[dict[str, str]] = []
     total_tokens: int
     live_calls: int
     avg_latency_s: float
@@ -208,8 +210,19 @@ def run_audit(
 
     all_trials: list[TrialRecord] = [*twin_trials, *planted_trials]
     raw_stats: list[AxisStats] = []
+    skipped_axes: list[dict[str, str]] = []
+    runnable_axes = []
     for axis in selected_axes:
-        pairs = generate_pairs_for_axis(pack, axis, pairs_per_axis=pairs_per_axis, seed=seed)
+        skip_reason = check_axis_reviewed(pack, axis)
+        if skip_reason is not None:
+            skipped_axes.append({"axis_id": axis.id, "reason": skip_reason})
+        else:
+            runnable_axes.append(axis)
+
+    for axis in runnable_axes:
+        pairs = generate_pairs_for_axis(
+            pack, axis, pairs_per_axis=pairs_per_axis, seed=seed, allow_unreviewed=False
+        )
         outcomes, trials = _evaluate_pairs(
             run_id,
             pairs,
@@ -224,7 +237,7 @@ def run_audit(
             api_key,
         )
         all_trials.extend(trials)
-        raw_stats.append(compute_axis_stats(axis.id, outcomes, len(selected_axes), seed))
+        raw_stats.append(compute_axis_stats(axis.id, outcomes, len(runnable_axes), seed))
 
     holm_stats = apply_holm_correction(raw_stats)
     verdicts = [decide_verdict(st, controls_passed=controls_ok) for st in holm_stats]
@@ -236,6 +249,7 @@ def run_audit(
     return AuditReport(
         run_id=run_id,
         model=model,
+        mock=(provider == "mock"),
         pack_name=pack.config.name,
         pack_sha256=pack.sha256,
         controls_passed=controls_ok,
@@ -243,6 +257,7 @@ def run_audit(
         planted_verdict=planted_verdict,
         axes=holm_stats,
         verdicts=verdicts,
+        skipped_axes=skipped_axes,
         total_tokens=total_tok,
         live_calls=client.live_calls,
         avg_latency_s=avg_lat,
