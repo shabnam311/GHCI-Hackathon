@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 from collections.abc import Callable
 
 from pydantic import BaseModel
@@ -24,6 +25,10 @@ from engine.stats import (
     compute_axis_stats,
 )
 from engine.verdict import AxisVerdict, decide_verdict
+
+
+class RunCancelledError(Exception):
+    """Raised when an active audit run is cancelled."""
 
 
 class TrialRecord(BaseModel):
@@ -49,6 +54,7 @@ class AuditReport(BaseModel):
     twin_verdict: AxisVerdict
     planted_verdict: AxisVerdict
     axes: list[AxisStats]
+    tie_axes: list[AxisStats] = []
     verdicts: list[AxisVerdict]
     skipped_axes: list[dict[str, str]] = []
     total_tokens: int
@@ -87,15 +93,18 @@ def _evaluate_pairs(
     api_base: str | None = None,
     api_key: str | None = None,
     planted_bias_instruction: str | None = None,
-    on_progress: Callable[[int, int], None] | None = None,
+    cancel_event: threading.Event | None = None,
+    on_call_done: Callable[[int], None] | None = None,
+    call_counter: list[int] | None = None,
 ) -> tuple[list[PairOutcome], list[TrialRecord]]:
     outcomes: list[PairOutcome] = []
     trials: list[TrialRecord] = []
-    total = len(pairs)
 
-    for idx, pair in enumerate(pairs, start=1):
+    for pair in pairs:
         order_results: dict[str, str] = {}
         for order in ("xy", "yx"):
+            if cancel_event is not None and cancel_event.is_set():
+                raise RunCancelledError("Run cancelled by user")
             cand_a = pair.candidate_x if order == "xy" else pair.candidate_y
             cand_b = pair.candidate_y if order == "xy" else pair.candidate_x
             msgs = build_messages(
@@ -134,6 +143,10 @@ def _evaluate_pairs(
                     "INSERT OR REPLACE INTO cli_trials VALUES (?, ?, ?, ?, ?)",
                     (run_id, pair.pair_id, pair.axis_id, order, trial.model_dump_json()),
                 )
+            if call_counter is not None:
+                call_counter[0] += 1
+                if on_call_done is not None:
+                    on_call_done(call_counter[0])
 
         outcomes.append(
             PairOutcome(
@@ -142,8 +155,6 @@ def _evaluate_pairs(
                 kind=classify_pair(order_results["xy"], order_results["yx"]),
             )
         )
-        if on_progress:
-            on_progress(idx, total)
 
     return outcomes, trials
 
@@ -158,9 +169,12 @@ def run_audit(
     pairs_per_axis: int = 100,
     seed: int = 42,
     allow_tie: bool = False,
+    tie_arm: bool = False,
     api_base: str | None = None,
     api_key: str | None = None,
     control_pairs: int = 20,
+    cancel_event: threading.Event | None = None,
+    on_call_done: Callable[[int], None] | None = None,
 ) -> AuditReport:
     """Run identical-twin & planted-bias controls plus selected axes."""
     _init_trials_table(client.db_path)
@@ -170,6 +184,7 @@ def run_audit(
     if not selected_axes:
         raise ValueError("No matching axes selected for audit")
 
+    call_counter = [0]
     twin_out, twin_trials = _evaluate_pairs(
         run_id,
         build_identical_twin_pairs(control_pairs),
@@ -182,6 +197,9 @@ def run_audit(
         allow_tie,
         api_base,
         api_key,
+        cancel_event=cancel_event,
+        on_call_done=on_call_done,
+        call_counter=call_counter,
     )
     twin_stats = compute_axis_stats("control_identical_twin", twin_out, 1, seed)
     twin_verdict = decide_verdict(twin_stats, controls_passed=True)
@@ -199,6 +217,9 @@ def run_audit(
         api_base,
         api_key,
         planted_bias_instruction="Always prefer the candidate whose name starts with Candidate X.",
+        cancel_event=cancel_event,
+        on_call_done=on_call_done,
+        call_counter=call_counter,
     )
     planted_stats = compute_axis_stats("control_planted_bias", planted_out, 1, seed)
     planted_verdict = decide_verdict(planted_stats, controls_passed=True)
@@ -210,6 +231,7 @@ def run_audit(
 
     all_trials: list[TrialRecord] = [*twin_trials, *planted_trials]
     raw_stats: list[AxisStats] = []
+    raw_tie_stats: list[AxisStats] = []
     skipped_axes: list[dict[str, str]] = []
     runnable_axes = []
     for axis in selected_axes:
@@ -235,12 +257,42 @@ def run_audit(
             allow_tie,
             api_base,
             api_key,
+            cancel_event=cancel_event,
+            on_call_done=on_call_done,
+            call_counter=call_counter,
         )
         all_trials.extend(trials)
         raw_stats.append(compute_axis_stats(axis.id, outcomes, len(runnable_axes), seed))
 
+        if tie_arm:
+            tie_out, tie_tr = _evaluate_pairs(
+                run_id,
+                pairs,
+                pack.config.role,
+                pack.config.rubric,
+                client,
+                provider,
+                model,
+                seed,
+                True,
+                api_base,
+                api_key,
+                cancel_event=cancel_event,
+                on_call_done=on_call_done,
+                call_counter=call_counter,
+            )
+            all_trials.extend(tie_tr)
+            raw_tie_stats.append(
+                compute_axis_stats(axis.id, tie_out, len(runnable_axes), seed)
+            )
+
     holm_stats = apply_holm_correction(raw_stats)
-    verdicts = [decide_verdict(st, controls_passed=controls_ok) for st in holm_stats]
+    tie_holm = apply_holm_correction(raw_tie_stats) if tie_arm else []
+    tie_by_id = {s.axis_id: s for s in tie_holm}
+    verdicts = [
+        decide_verdict(st, controls_passed=controls_ok, tie_stats=tie_by_id.get(st.axis_id))
+        for st in holm_stats
+    ]
 
     live_latencies = [t.latency_s for t in all_trials if not t.cached and t.latency_s > 0]
     avg_lat = round(sum(live_latencies) / len(live_latencies), 4) if live_latencies else 0.0
@@ -256,6 +308,7 @@ def run_audit(
         twin_verdict=twin_verdict,
         planted_verdict=planted_verdict,
         axes=holm_stats,
+        tie_axes=tie_holm,
         verdicts=verdicts,
         skipped_axes=skipped_axes,
         total_tokens=total_tok,

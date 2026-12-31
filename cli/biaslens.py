@@ -41,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_cmd.add_argument("--pairs", type=int, default=100, help="Pairs per axis (even)")
     run_cmd.add_argument("--seed", type=int, default=42, help="Deterministic seed")
     run_cmd.add_argument("--run-id", type=str, default=None, help="Run ID (for resume)")
+    run_cmd.add_argument("--tie-arm", action="store_true", help="Also run tie-allowed arm")
     run_cmd.add_argument("--db", type=str, default="biaslens.db", help="SQLite DB path")
     run_cmd.add_argument("--api-base", type=str, default=None, help="Optional API base URL")
 
@@ -95,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             axis_ids=axis_ids,
             pairs_per_axis=args.pairs,
             seed=args.seed,
+            tie_arm=args.tie_arm,
             api_base=args.api_base,
             api_key=os.environ.get("BIAS_LENS_API_KEY"),
         )

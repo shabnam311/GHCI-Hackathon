@@ -107,7 +107,23 @@ def build_signed_receipt(
                 "ci95": [fmt_stat(st.ci95_low), fmt_stat(st.ci95_high)],
                 "p_holm": fmt_pval(st.p_holm),
                 "detectable_split": st.detectable_split,
+                "forced_choice_only": v.forced_choice_only,
                 "verdict": v.verdict,
+            }
+        )
+
+    tie_rows: list[dict[str, Any]] = []
+    for ts in report.tie_axes:
+        tie_rows.append(
+            {
+                "axis_id": ts.axis_id,
+                "cx": ts.cx,
+                "cy": ts.cy,
+                "tie": ts.tie,
+                "position": ts.position,
+                "unreadable": ts.unreadable,
+                "net_gap_points": fmt_stat(ts.net_gap_points),
+                "p_holm": fmt_pval(ts.p_holm),
             }
         )
 
@@ -132,5 +148,6 @@ def build_signed_receipt(
         "skipped_axes": report.skipped_axes,
         "trials": trials_rows,
         "stats": stats_rows,
+        "tie_stats": tie_rows,
     }
     return sign_receipt(receipt_body, private_key=private_key)

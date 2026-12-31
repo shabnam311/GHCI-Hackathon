@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,7 @@ from api.auth import (
     BodySizeLimitMiddleware,
     RateLimiter,
     RateLimitMiddleware,
+    get_session_token,
     require_session_token,
 )
 from api.jobs import CreateRunRequest, JobRunner
@@ -33,7 +36,15 @@ storage = AuditStorage(_DB_PATH)
 runner = JobRunner(storage=storage, packs_root=_BASE_DIR / "packs")
 rate_limiter = RateLimiter(max_requests=30, window_seconds=60)
 
-app = FastAPI(title="BiasLens", version="0.1.0")
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if not os.environ.get("BIAS_LENS_SESSION_TOKEN", "").strip():
+        tok = get_session_token()
+        print(f"BiasLens generated session token: {tok}", flush=True)
+    yield
+
+
+app = FastAPI(title="BiasLens", version="0.1.0", lifespan=_lifespan)
 
 _CORS_ORIGINS = [
     o.strip()

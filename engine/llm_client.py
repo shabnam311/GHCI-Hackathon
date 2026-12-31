@@ -97,13 +97,16 @@ class LiteLLMTransport:
         import litellm
 
         litellm.telemetry = False
+        is_ollama = model.startswith("ollama/") or model.startswith("ollama_chat/")
         kwargs: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "temperature": temperature,
             "seed": seed,
-            "timeout": timeout_s,
+            "timeout": max(timeout_s, 120.0) if is_ollama else timeout_s,
         }
+        if is_ollama:
+            kwargs["response_format"] = {"type": "json_object"}
         if api_base:
             kwargs["api_base"] = api_base
         if api_key:
@@ -133,7 +136,7 @@ class CachedLLMClient:
         transport: CompletionTransport | None = None,
         max_calls: int = 5000,
         max_retries: int = 2,
-        timeout_s: float = 30.0,
+        timeout_s: float = 120.0,
     ) -> None:
         self.db_path = db_path
         self.transport: CompletionTransport = transport or LiteLLMTransport()

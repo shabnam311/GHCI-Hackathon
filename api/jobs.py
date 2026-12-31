@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 import uuid
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,7 +15,7 @@ from engine.controls import MockJudge
 from engine.llm_client import CachedLLMClient, CompletionTransport, ModelCallResult
 from engine.pack_schema import load_pack
 from engine.pairs import check_axis_reviewed, generate_pairs_for_axis
-from engine.runner import run_audit
+from engine.runner import RunCancelledError, run_audit
 from receipts.sign import build_signed_receipt
 
 
@@ -23,6 +25,8 @@ class CreateRunRequest(BaseModel):
     pack: str = Field(default="hiring")
     axes: list[str] | None = None
     pairs_per_axis: int = Field(default=20, ge=2, le=200)
+    run_mode: Literal["strict", "tie_allowed", "both"] = "strict"
+    tie_arm: bool = False
     seed: int = 42
     api_key: str | None = Field(default=None, repr=False)
     use_mock: bool = False
@@ -67,9 +71,13 @@ class JobRunner:
         self._lock = asyncio.Lock()
         self._tasks: dict[str, asyncio.Task[None]] = {}
         self._cancel_flags: set[str] = set()
+        self._cancel_events: dict[str, threading.Event] = {}
 
-    def estimate_calls(self, num_axes: int, pairs_per_axis: int) -> dict[str, int]:
-        axis_calls = num_axes * pairs_per_axis * 2
+    def estimate_calls(
+        self, num_axes: int, pairs_per_axis: int, tie_arm: bool = False
+    ) -> dict[str, int]:
+        mult = 4 if tie_arm else 2
+        axis_calls = num_axes * pairs_per_axis * mult
         control_calls = 2 * 20 * 2
         total_calls = axis_calls + control_calls
         return {
@@ -91,8 +99,10 @@ class JobRunner:
         if not selected:
             raise ValueError("No matching axes selected")
 
-        estimate = self.estimate_calls(len(selected), req.pairs_per_axis)
+        use_tie_arm = req.tie_arm or req.run_mode == "both"
+        estimate = self.estimate_calls(len(selected), req.pairs_per_axis, tie_arm=use_tie_arm)
         run_id = uuid.uuid4().hex[:12]
+        self._cancel_events[run_id] = threading.Event()
         effective_model = "mock-judge" if req.use_mock else req.model
         self.storage.create_run(
             run_id=run_id,
@@ -125,6 +135,9 @@ class JobRunner:
         if not row:
             return False
         self._cancel_flags.add(run_id)
+        ev = self._cancel_events.get(run_id)
+        if ev is not None:
+            ev.set()
         task = self._tasks.get(run_id)
         if task and not task.done():
             task.cancel()
@@ -150,6 +163,13 @@ class JobRunner:
                 )
                 client = CachedLLMClient(db_path=self.storage.db_path, transport=transport)
                 effective_model = "mock-judge" if req.use_mock else req.model
+                cancel_ev = self._cancel_events.get(run_id)
+                use_tie_arm = req.tie_arm or req.run_mode == "both"
+                allow_tie_only = req.run_mode == "tie_allowed"
+
+                def _on_progress(done: int) -> None:
+                    self.storage.update_run_status(run_id, "running", progress_done=done)
+
                 report = await asyncio.to_thread(
                     run_audit,
                     run_id=run_id,
@@ -160,7 +180,11 @@ class JobRunner:
                     axis_ids=req.axes,
                     pairs_per_axis=req.pairs_per_axis,
                     seed=req.seed,
+                    allow_tie=allow_tie_only,
+                    tie_arm=use_tie_arm,
                     api_key=api_key,
+                    cancel_event=cancel_ev,
+                    on_call_done=_on_progress,
                 )
                 signed = build_signed_receipt(
                     report=report,
@@ -177,6 +201,7 @@ class JobRunner:
                     "twin_verdict": report.twin_verdict.model_dump(),
                     "planted_verdict": report.planted_verdict.model_dump(),
                     "axes": [a.model_dump() for a in report.axes],
+                    "tie_axes": [a.model_dump() for a in report.tie_axes],
                     "verdicts": [v.model_dump() for v in report.verdicts],
                     "skipped_axes": report.skipped_axes,
                 }
@@ -188,7 +213,7 @@ class JobRunner:
                     receipt=signed,
                 )
                 self.storage.append_event(run_id, "run_completed", "Completed")
-            except asyncio.CancelledError:
+            except (asyncio.CancelledError, RunCancelledError):
                 self.storage.update_run_status(run_id, "cancelled")
             except Exception as exc:
                 safe_msg = redact_secret(str(exc), api_key)
