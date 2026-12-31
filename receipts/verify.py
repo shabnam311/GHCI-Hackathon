@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,9 @@ def _parse_public_key(key_str: str) -> Ed25519PublicKey:
     return Ed25519PublicKey.from_public_bytes(bytes.fromhex(clean))
 
 
+_UNSET = Path("__UNSET__")
+
+
 def _resolve_key(
     receipt: dict[str, Any],
     public_key_override: str | None,
@@ -37,8 +41,12 @@ def _resolve_key(
     """Return (public_key, signer_checked)."""
     if public_key_override:
         return _parse_public_key(public_key_override), True
-    if trusted_key_path is not None and trusted_key_path.is_file():
-        return _parse_public_key(trusted_key_path.read_text(encoding="utf-8")), True
+    eff_path = trusted_key_path
+    if eff_path == _UNSET:
+        env_pub = os.environ.get("BIAS_LENS_TRUSTED_PUBLIC_KEY_PATH", "").strip()
+        eff_path = Path(env_pub) if env_pub else DEFAULT_TRUSTED_KEY_PATH
+    if eff_path is not None and eff_path.is_file():
+        return _parse_public_key(eff_path.read_text(encoding="utf-8")), True
     embedded = str(receipt.get("signature", {}).get("public_key", ""))
     return _parse_public_key(embedded), False
 
@@ -46,7 +54,7 @@ def _resolve_key(
 def verify_receipt(
     receipt: dict[str, Any],
     public_key_override: str | None = None,
-    trusted_key_path: Path | None = DEFAULT_TRUSTED_KEY_PATH,
+    trusted_key_path: Path | None = _UNSET,
 ) -> tuple[bool, str]:
     """Verify Ed25519 signature, re-derive parsed trials, and recompute all stats."""
     if receipt.get("schema") != "biaslens.receipt/1":

@@ -161,5 +161,8 @@ def test_receipts_public_key_hex_exists_and_is_valid_ed25519() -> None:
     bytes.fromhex(raw_hex)
     key_path = Path.home() / ".biaslens" / "signing_key.pem"
     if key_path.is_file():
-        priv = load_or_ephemeral_private_key()
-        assert raw_hex == public_key_hex(priv.public_key())
+        from cryptography.hazmat.primitives import serialization
+
+        loaded = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
+        assert isinstance(loaded, Ed25519PrivateKey)
+        assert raw_hex == public_key_hex(loaded.public_key())
