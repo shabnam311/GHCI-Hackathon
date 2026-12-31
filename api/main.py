@@ -28,6 +28,7 @@ from proxy.api import router as proxy_router
 os.environ.setdefault("LITELLM_TELEMETRY", "false")
 os.environ.setdefault("DO_NOT_TRACK", "1")
 os.environ.setdefault("LITELLM_LOG", "ERROR")
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 _BASE_DIR = Path(__file__).resolve().parent.parent
 _DB_PATH = os.environ.get("BIAS_LENS_DB_PATH", str(_BASE_DIR / "biaslens.db"))

@@ -1,2 +1,3 @@
 # False positive: Python type annotation Ed25519PrivateKey on parameter private_key
 924c1e21695312b90f02f554f863ee050a375e63:receipts/sign.py:generic-api-key:45
+939cf126e2f921f93040d452ccda5d88fdac8ae5:receipts/sign.py:generic-api-key:92

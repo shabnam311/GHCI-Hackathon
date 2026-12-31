@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 os.environ.setdefault("LITELLM_TELEMETRY", "false")
 os.environ.setdefault("DO_NOT_TRACK", "1")
 os.environ.setdefault("LITELLM_LOG", "ERROR")
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 
 class StrictChoice(BaseModel):
