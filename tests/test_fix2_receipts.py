@@ -14,7 +14,6 @@ from receipts.sign import (
     canonical_json_bytes,
     fmt_pval,
     fmt_stat,
-    load_or_ephemeral_private_key,
     public_key_hex,
     sign_receipt,
 )
