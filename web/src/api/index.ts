@@ -75,4 +75,10 @@ export const biaslensApi = {
       ? mockApi.getRunReceipt(runId)
       : liveApi.getRunReceipt(runId, token);
   },
+
+  getSampleRun(token = ""): Promise<RunResults> {
+    return runtimeMockMode
+      ? mockApi.getRunResults("run-sample-001", "default")
+      : liveApi.getSampleRun(token);
+  },
 };

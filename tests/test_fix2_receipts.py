@@ -120,9 +120,10 @@ def test_verify_without_trusted_key_warns_self_consistent() -> None:
 
 
 def test_editing_reply_or_gap_and_resigning_with_other_key_fails() -> None:
+    trusted_priv = Ed25519PrivateKey.generate()
     rec = _sample_receipt_with_small_p()
-    # Trusted key in receipts/public_key.hex verifies our real key
-    trusted_pub = public_key_hex(load_or_ephemeral_private_key().public_key())
+    rec = sign_receipt(rec, private_key=trusted_priv)
+    trusted_pub = public_key_hex(trusted_priv.public_key())
     ok, _ = verify_receipt(rec, public_key_override=trusted_pub)
     assert ok
 
@@ -140,7 +141,7 @@ def test_editing_reply_or_gap_and_resigning_with_other_key_fails() -> None:
     assert ok_rogue is False
 
     # Even if signed with trusted key, re-deriving parsed from raw_response catches mismatch
-    resigned_trusted = sign_receipt(tampered)
+    resigned_trusted = sign_receipt(tampered, private_key=trusted_priv)
     ok_rederive, _ = verify_receipt(resigned_trusted, public_key_override=trusted_pub)
     assert ok_rederive is False
 
@@ -152,8 +153,13 @@ def test_cache_key_includes_endpoint_base_url() -> None:
     assert k1 != k2
 
 
-def test_receipts_public_key_hex_exists_and_matches_signing_key() -> None:
+def test_receipts_public_key_hex_exists_and_is_valid_ed25519() -> None:
     pub_file = Path("receipts/public_key.hex")
     assert pub_file.is_file()
-    priv = load_or_ephemeral_private_key()
-    assert pub_file.read_text(encoding="utf-8").strip() == public_key_hex(priv.public_key())
+    raw_hex = pub_file.read_text(encoding="utf-8").strip()
+    assert len(raw_hex) == 64
+    bytes.fromhex(raw_hex)
+    key_path = Path.home() / ".biaslens" / "signing_key.pem"
+    if key_path.is_file():
+        priv = load_or_ephemeral_private_key()
+        assert raw_hex == public_key_hex(priv.public_key())

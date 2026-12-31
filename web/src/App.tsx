@@ -145,11 +145,24 @@ export default function App() {
 
   async function handleTrySampleRun() {
     setErr(null);
-    setActiveRunId(SAMPLE_RUN_ID);
-    updateDemoState("default");
-    await loadCompletedBundle(SAMPLE_RUN_ID, "default");
-    setUnlocked((prev) => ({ ...prev, results: true }));
-    scrollToSection("results");
+    try {
+      const sample = await biaslensApi.getSampleRun();
+      const labeled: RunResults = {
+        ...sample,
+        sample_note: sample.sample_note || "Sample data from recorded run",
+      };
+      setActiveRunId(labeled.run_id || SAMPLE_RUN_ID);
+      setResults(labeled);
+      setUnlocked(ALL_UNLOCKED);
+      updateDemoState("default");
+      scrollToSection("results");
+    } catch (e) {
+      setErr(
+        e instanceof Error
+          ? e.message
+          : "No recorded sample run found on the server yet."
+      );
+    }
   }
 
   function handleOpenEvidence(axisId: string) {

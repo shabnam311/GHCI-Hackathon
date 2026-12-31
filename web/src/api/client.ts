@@ -66,4 +66,8 @@ export const liveApi = {
   getRunReceipt(runId: string, token = ""): Promise<AuditReceiptV1> {
     return apiFetch(`/api/runs/${encodeURIComponent(runId)}/receipt`, token);
   },
+
+  getSampleRun(token = ""): Promise<RunResults> {
+    return apiFetch("/api/sample", token);
+  },
 };

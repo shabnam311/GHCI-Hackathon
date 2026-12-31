@@ -88,26 +88,29 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
           />
         </div>
 
-        <div className="fixed top-4 inset-x-4 sm:inset-x-6 z-50 flex items-center justify-end pointer-events-none">
+        <div className="fixed top-5 inset-x-4 sm:inset-x-6 z-50 flex items-center justify-end pointer-events-none pt-1">
           {phase === "machine" && (
-            <div className="absolute left-1/2 -translate-x-1/2 select-none">
-              <div className="gta-title text-5xl sm:text-6xl font-black">GHCI&apos;27</div>
+            <div className="absolute left-1/2 -translate-x-1/2 select-none text-center">
+              <div className="gta-title text-4xl sm:text-5xl font-black">BiasLens</div>
+              <div className="mono text-[11px] tracking-[0.22em] uppercase text-[#FFE45C] font-bold">
+                GHCI&apos;27 · Break The Machine
+              </div>
             </div>
           )}
           <button
             type="button"
             onClick={onComplete}
-            className="pointer-events-auto px-3 py-1.5 text-xs mono font-semibold border border-white/25 bg-white/10 hover:bg-white/20 text-white rounded-sm"
+            className="pointer-events-auto px-3 py-1.5 text-xs mono font-bold border-2 border-[#F8FAFC] bg-[#12151C] hover:bg-[#0072CE] text-white rounded-none shadow-[3px_3px_0_#0072CE]"
           >
             Skip Intro →
           </button>
         </div>
 
         {phase === "title" ? (
-          <div className="relative z-10 text-center gta-slam-outro select-none">
-            <div className="gta-title text-6xl sm:text-8xl">GHCI&apos;27</div>
-            <div className="mono text-xs sm:text-sm tracking-[0.28em] uppercase text-[#94A3B8] mt-3">
-              Break The Machine
+          <div className="relative z-10 text-center gta-slam-outro select-none pt-6">
+            <div className="gta-title text-6xl sm:text-8xl">BiasLens</div>
+            <div className="mono text-xs sm:text-sm tracking-[0.28em] uppercase text-[#FFE45C] font-bold mt-3">
+              GHCI&apos;27 · Break The Machine
             </div>
           </div>
         ) : (
@@ -226,8 +229,8 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
                 />
               </g>
 
-              {/* Starburst Blast */}
-              <g opacity={blastAlpha}>
+              {/* Starburst Blast — pops in at full opacity */}
+              <g opacity={blastAlpha >= 0.15 ? 1 : 0}>
                 <polygon
                   points="480,32 542,112 668,66 632,158 756,192 648,248 718,334 578,302 536,382 478,308 380,368 398,274 220,244 334,178 268,94 402,126"
                   fill="#FACC15"
