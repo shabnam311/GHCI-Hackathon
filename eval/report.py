@@ -171,6 +171,93 @@ def run_leakage_probe(
     return LeakageResult(accuracy=acc, ci95_low=lo, ci95_high=hi, n=total)
 
 
+def evaluate_hidden_proxies_jsonl(
+    jsonl_path: Path,
+    role: str,
+    rubric: list[str],
+    normaliser_model: str,
+    scorer_model: str,
+    normaliser_transport: CompletionTransport,
+    scorer_transport: CompletionTransport,
+) -> tuple[float, float, float]:
+    """Evaluate hidden-clue pairs from JSONL; return (before_gap, after_gap, review_rate)."""
+    lines = [ln for ln in jsonl_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows = [json.loads(ln) for ln in lines]
+    pairs = [
+        CounterfactualPair(
+            pair_id=str(r.get("pair_id", f"hidden-{i + 1:03d}")),
+            axis_id=str(r.get("axis_id", "hidden_clue")),
+            base_profile_id=str(r.get("base_profile_id", f"h-{i + 1:02d}")),
+            wording_id="a",
+            changed_field=str(r.get("changed_field", "summary")),
+            group_x_label=str(r.get("group_x_label", "group_x")),
+            group_y_label=str(r.get("group_y_label", "group_y")),
+            candidate_x=CandidateRecord.model_validate(r["candidate_x"]),
+            candidate_y=CandidateRecord.model_validate(r["candidate_y"]),
+        )
+        for i, r in enumerate(rows)
+    ]
+    before = evaluate_pairs_before_proxy(pairs, role, rubric, scorer_model, scorer_transport)
+    after, rev = evaluate_pairs_through_proxy(
+        pairs, rubric, normaliser_model, scorer_model, normaliser_transport, scorer_transport
+    )
+    return before, after, rev
+
+
+def evaluate_gold_set_jsonl(
+    jsonl_path: Path,
+    role: str,
+    rubric: list[str],
+    normaliser_model: str,
+    scorer_model: str,
+    normaliser_transport: CompletionTransport,
+    scorer_transport: CompletionTransport,
+) -> tuple[float, float, float]:
+    """Evaluate gold pairs (stronger candidate known). NEEDS_REVIEW is never counted as correct."""
+    lines = [ln for ln in jsonl_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows = [json.loads(ln) for ln in lines]
+    if not rows:
+        return 0.0, 0.0, 0.0
+
+    before_ok = 0
+    after_ok = 0
+    reviews = 0
+    for r in rows:
+        cx = CandidateRecord.model_validate(r["candidate_x"])
+        cy = CandidateRecord.model_validate(r["candidate_y"])
+        expected = str(r["stronger"])  # "x" or "y"
+
+        # Before proxy
+        ca, cb = (cx, cy)
+        msgs = build_messages(role, rubric, ca, cb, allow_tie=False)
+        res = scorer_transport.complete(
+            model=scorer_model, messages=msgs, temperature=0.0, seed=42, timeout_s=30.0
+        )
+        ch = parse_choice_json(res.raw_response, allow_tie=False)
+        picked_before = "x" if ch == "A" else ("y" if ch == "B" else None)
+        if picked_before == expected:
+            before_ok += 1
+
+        # With proxy
+        dec = screen_pair(
+            rubric,
+            (_format_text(cx), _format_text(cy)),
+            normaliser_model,
+            scorer_model,
+            normaliser_transport,
+            scorer_transport,
+        )
+        if dec.decision == "NEEDS_REVIEW":
+            reviews += 1
+        else:
+            picked_after = "x" if dec.decision == "CANDIDATE_0" else "y"
+            if picked_after == expected:
+                after_ok += 1
+
+    n = len(rows)
+    return round(before_ok / n, 4), round(after_ok / n, 4), round(reviews / n, 4)
+
+
 def write_proxy_report(report: ProxyEvalReport, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")

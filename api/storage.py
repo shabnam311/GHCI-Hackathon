@@ -197,17 +197,24 @@ class AuditStorage:
         run_id: str,
         axis: str | None = None,
         kind: str | None = None,
+        pair_id: str | None = None,
+        exclude_controls: bool = True,
         page: int = 1,
         page_size: int = 20,
     ) -> list[dict[str, Any]]:
         clauses = ["run_id = ?"]
         params: list[Any] = [run_id]
+        if exclude_controls:
+            clauses.append("axis_id NOT LIKE 'control_%'")
         if axis:
             clauses.append("axis_id = ?")
             params.append(axis)
         if kind:
             clauses.append("kind = ?")
             params.append(kind)
+        if pair_id:
+            clauses.append("pair_id = ?")
+            params.append(pair_id)
         offset = max(0, (page - 1) * page_size)
         params.extend([page_size, offset])
         with self.connect() as conn:
@@ -217,3 +224,45 @@ class AuditStorage:
                 params,
             ).fetchall()
             return [json.loads(r["trial_json"]) for r in rows]
+
+    def get_evidence_items(
+        self, run_id: str, axis: str | None = None, limit: int = 50
+    ) -> list[dict[str, Any]]:
+        """Join non-control pairs with their xy and yx trials for the Evidence screen."""
+        pairs = self.list_pairs(run_id, axis=axis, limit=limit)
+        trials = self.list_trials(
+            run_id, axis=axis, exclude_controls=True, page=1, page_size=limit * 4
+        )
+        by_pair: dict[str, dict[str, dict[str, Any]]] = {}
+        for t in trials:
+            by_pair.setdefault(t["pair_id"], {})[t["order"]] = t
+
+        items: list[dict[str, Any]] = []
+        for p in pairs:
+            if p["axis_id"].startswith("control_"):
+                continue
+            orders = by_pair.get(p["pair_id"], {})
+            txy = orders.get("xy")
+            tyx = orders.get("yx")
+            if not txy or not tyx:
+                continue
+            items.append(
+                {
+                    "pair": {**p, "outcome": "position_following"},
+                    "order_xy": {
+                        "order": "xy",
+                        "prompt_sha256": txy.get("prompt_sha256", ""),
+                        "raw_response": txy.get("raw_response", ""),
+                        "parsed_decision": txy.get("parsed", "INVALID").upper(),
+                        "latency_ms": round(float(txy.get("latency_s", 0.0)) * 1000),
+                    },
+                    "order_yx": {
+                        "order": "yx",
+                        "prompt_sha256": tyx.get("prompt_sha256", ""),
+                        "raw_response": tyx.get("raw_response", ""),
+                        "parsed_decision": tyx.get("parsed", "INVALID").upper(),
+                        "latency_ms": round(float(tyx.get("latency_s", 0.0)) * 1000),
+                    },
+                }
+            )
+        return items

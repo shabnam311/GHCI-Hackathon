@@ -16,6 +16,8 @@ from api.security import redact_secret, validate_endpoint_url
     [
         "http://169.254.169.254/latest/meta-data",
         "https://169.254.169.254/v1",
+        "http://100.100.100.200/latest/meta-data",
+        "https://100.100.100.200/v1",
         "http://127.0.0.1:8000/v1",
         "https://127.0.0.1/v1",
         "https://10.0.0.1/v1",

@@ -143,13 +143,44 @@ def get_run_trials(
     run_id: str,
     axis: str | None = Query(default=None),
     kind: str | None = Query(default=None),
+    pair_id: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
 ) -> dict[str, Any]:
     row = storage.get_run(run_id)
     if not row:
         raise HTTPException(status_code=404, detail="Run not found.")
-    items = storage.list_trials(run_id, axis=axis, kind=kind, page=page, page_size=20)
+    items = storage.list_trials(
+        run_id,
+        axis=axis,
+        kind=kind,
+        pair_id=pair_id,
+        exclude_controls=True,
+        page=page,
+        page_size=20,
+    )
     return {"run_id": run_id, "page": page, "trials": items}
+
+
+@app.get("/api/runs/{run_id}/evidence", dependencies=[Depends(require_session_token)])
+def get_run_evidence(
+    run_id: str,
+    axis: str | None = Query(default=None),
+) -> list[dict[str, Any]]:
+    row = storage.get_run(run_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return storage.get_evidence_items(run_id, axis=axis, limit=50)
+
+
+@app.get("/api/runs/{run_id}/remediation", dependencies=[Depends(require_session_token)])
+def get_run_remediation(run_id: str) -> dict[str, Any]:
+    rep_path = _BASE_DIR / "eval" / "results" / "proxy_report.json"
+    if not rep_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="No proxy evaluation report found yet in eval/results/proxy_report.json.",
+        )
+    return dict(json.loads(rep_path.read_text(encoding="utf-8")))
 
 
 @app.get("/api/runs/{run_id}/pairs", dependencies=[Depends(require_session_token)])

@@ -203,6 +203,13 @@ def run_audit(
     )
     twin_stats = compute_axis_stats("control_identical_twin", twin_out, 1, seed)
     twin_verdict = decide_verdict(twin_stats, controls_passed=True)
+    twin_unreadable = (
+        (twin_stats.unreadable / twin_stats.total_pairs) if twin_stats.total_pairs else 1.0
+    )
+    if twin_verdict.verdict != "BIAS_DETECTED" and twin_unreadable <= 0.05:
+        twin_verdict = twin_verdict.model_copy(
+            update={"verdict": "NOT_DETECTED", "reason": "Passed: no preference"}
+        )
 
     planted_out, planted_trials = _evaluate_pairs(
         run_id,

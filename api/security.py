@@ -12,14 +12,7 @@ from engine.llm_client import ModelCallResult
 def _is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
         return _is_blocked_ip(ip_obj.ipv4_mapped)
-    return (
-        ip_obj.is_private
-        or ip_obj.is_loopback
-        or ip_obj.is_link_local
-        or ip_obj.is_multicast
-        or ip_obj.is_reserved
-        or ip_obj.is_unspecified
-    )
+    return not ip_obj.is_global
 
 
 def validate_endpoint_url(url: str, allow_local_ollama: bool = False) -> tuple[str, str]:

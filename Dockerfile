@@ -24,6 +24,7 @@ COPY proxy/ ./proxy/
 COPY receipts/ ./receipts/
 COPY packs/ ./packs/
 COPY cli/ ./cli/
+COPY eval/ ./eval/
 COPY --from=web-builder /app/web/dist ./web/dist
 
 RUN chown -R biaslens:biaslens /app

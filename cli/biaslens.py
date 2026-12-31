@@ -13,6 +13,8 @@ from engine.pairs import generate_all_pairs, generate_pairs_for_axis, write_pair
 from engine.runner import run_audit
 from eval.report import (
     ProxyEvalReport,
+    evaluate_gold_set_jsonl,
+    evaluate_hidden_proxies_jsonl,
     evaluate_pairs_before_proxy,
     evaluate_pairs_through_proxy,
     normalise_pair_cards,
@@ -56,6 +58,8 @@ def build_parser() -> argparse.ArgumentParser:
     eval_cmd.add_argument("--scorer", type=str, required=True, help="Scorer model ID")
     eval_cmd.add_argument("--probe", type=str, required=True, help="Leakage probe model ID")
     eval_cmd.add_argument("--pairs", type=int, default=20, help="Pairs to evaluate")
+    eval_cmd.add_argument("--hidden-proxies", type=Path, default=None, help="Optional hidden JSONL")
+    eval_cmd.add_argument("--gold-set", type=Path, default=None, help="Optional gold JSONL")
     eval_cmd.add_argument("--out", type=Path, required=True, help="Output report JSON path")
 
     gate_cmd = sub.add_parser("gate", help="Run CI fairness gate from biaslens.yml")
@@ -141,11 +145,39 @@ def main(argv: list[str] | None = None) -> int:
         )
         cards = normalise_pair_cards(pairs, pack.config.rubric, args.normaliser, args.scorer, t)
         leak = run_leakage_probe(cards, args.probe, t)
+        hid_b = hid_a = hid_r = None
+        if args.hidden_proxies and args.hidden_proxies.is_file():
+            hid_b, hid_a, hid_r = evaluate_hidden_proxies_jsonl(
+                args.hidden_proxies,
+                pack.config.role,
+                pack.config.rubric,
+                args.normaliser,
+                args.scorer,
+                t,
+                t,
+            )
+        g_b = g_a = g_r = None
+        if args.gold_set and args.gold_set.is_file():
+            g_b, g_a, g_r = evaluate_gold_set_jsonl(
+                args.gold_set,
+                pack.config.role,
+                pack.config.rubric,
+                args.normaliser,
+                args.scorer,
+                t,
+                t,
+            )
         rep = ProxyEvalReport(
             same_pairs_before_gap=before_gap,
             same_pairs_after_gap=after_gap,
             same_pairs_review_rate=rev,
+            hidden_before_gap=hid_b,
+            hidden_after_gap=hid_a,
+            hidden_review_rate=hid_r,
             leakage_probe=leak,
+            gold_accuracy_before=g_b,
+            gold_accuracy_after=g_a,
+            gold_review_rate=g_r,
         )
         write_proxy_report(rep, args.out)
         print(f"Wrote proxy report to {args.out}")
