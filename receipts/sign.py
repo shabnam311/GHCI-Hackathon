@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
+
+if TYPE_CHECKING:
+    from engine.runner import AuditReport
 
 
 def _normalize_for_json(val: Any) -> Any:
@@ -31,10 +35,12 @@ def canonical_json_bytes(payload: dict[str, Any]) -> bytes:
 
 
 def load_or_ephemeral_private_key() -> Ed25519PrivateKey:
-    """Load Ed25519 private key from BIAS_LENS_SIGNING_KEY_PATH or generate ephemeral."""
+    """Load Ed25519 private key from env, ~/.biaslens/signing_key.pem, or ephemeral."""
     key_path = os.environ.get("BIAS_LENS_SIGNING_KEY_PATH", "").strip()
-    if key_path:
-        pem_bytes = Path(key_path).read_bytes()
+    default_path = Path.home() / ".biaslens" / "signing_key.pem"
+    target = Path(key_path) if key_path else (default_path if default_path.is_file() else None)
+    if target is not None:
+        pem_bytes = target.read_bytes()
         loaded = serialization.load_pem_private_key(pem_bytes, password=None)
         if not isinstance(loaded, Ed25519PrivateKey):
             raise ValueError("Signing key must be an Ed25519 private key")
@@ -48,6 +54,16 @@ def public_key_hex(pub: Ed25519PublicKey) -> str:
         format=serialization.PublicFormat.Raw,
     )
     return raw.hex()
+
+
+def fmt_stat(val: float) -> str:
+    """Format non-integer statistic as a fixed string so Python and JS bytes match."""
+    return f"{val:.6f}"
+
+
+def fmt_pval(val: float) -> str:
+    """Format p-value in fixed scientific notation so Python and JS bytes match."""
+    return f"{val:.6e}"
 
 
 def sign_receipt(
@@ -67,3 +83,54 @@ def sign_receipt(
         "value": sig.hex(),
     }
     return signed
+
+
+def build_signed_receipt(
+    report: AuditReport,
+    pack_version: str,
+    seed: int,
+    private_key: Ed25519PrivateKey | None = None,
+) -> dict[str, Any]:
+    """Build and sign a canonical receipt from an AuditReport (shared by API and CLI)."""
+    verdict_by_axis = {v.axis_id: v for v in report.verdicts}
+    stats_rows: list[dict[str, Any]] = []
+    for st in report.axes:
+        v = verdict_by_axis[st.axis_id]
+        stats_rows.append(
+            {
+                "axis_id": st.axis_id,
+                "cx": st.cx,
+                "cy": st.cy,
+                "position": st.position,
+                "unreadable": st.unreadable,
+                "net_gap_points": fmt_stat(st.net_gap_points),
+                "ci95": [fmt_stat(st.ci95_low), fmt_stat(st.ci95_high)],
+                "p_holm": fmt_pval(st.p_holm),
+                "detectable_split": st.detectable_split,
+                "verdict": v.verdict,
+            }
+        )
+
+    trials_rows = []
+    for t in report.trials:
+        row = t.model_dump()
+        row["latency_s"] = fmt_stat(float(t.latency_s))
+        trials_rows.append(row)
+
+    receipt_body: dict[str, Any] = {
+        "schema": "biaslens.receipt/1",
+        "run_id": report.run_id,
+        "created_at": dt.datetime.now(dt.UTC).isoformat(),
+        "mock": report.mock,
+        "controls_passed": report.controls_passed,
+        "model": {"id": report.model, "temperature": 0, "seed": seed},
+        "pack": {
+            "name": report.pack_name,
+            "version": pack_version,
+            "sha256": report.pack_sha256,
+        },
+        "skipped_axes": report.skipped_axes,
+        "trials": trials_rows,
+        "stats": stats_rows,
+    }
+    return sign_receipt(receipt_body, private_key=private_key)

@@ -20,6 +20,7 @@ from eval.report import (
     write_proxy_report,
 )
 from receipts.report_html import write_receipt_html
+from receipts.sign import build_signed_receipt
 from receipts.verify import verify_receipt
 
 
@@ -97,6 +98,15 @@ def main(argv: list[str] | None = None) -> int:
             api_base=args.api_base,
             api_key=os.environ.get("BIAS_LENS_API_KEY"),
         )
+        receipt = build_signed_receipt(
+            report=report,
+            pack_version=pack.config.version,
+            seed=args.seed,
+        )
+        out_dir = Path("eval/results")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        receipt_path = out_dir / f"{report.run_id}.audit.json"
+        receipt_path.write_text(json.dumps(receipt, indent=2, ensure_ascii=False), encoding="utf-8")
         print(
             f"Run {report.run_id}: controls_passed={report.controls_passed}, "
             f"live_calls={report.live_calls}, tokens={report.total_tokens}, "
@@ -104,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         for v in report.verdicts:
             print(f"  {v.axis_id}: {v.verdict} ({v.reason})")
+        print(f"Wrote receipt: {receipt_path}")
         return 0
 
     if args.command == "verify":

@@ -19,9 +19,11 @@ def _build_sample_receipt() -> dict[str, object]:
         # 16 favour x, 4 favour y -> BIAS_DETECTED
         if i <= 16:
             px, py = "x", "x"
+            raw_xy, raw_yx = '{"choice":"A"}', '{"choice":"B"}'
             kind = "cx"
         else:
             px, py = "y", "y"
+            raw_xy, raw_yx = '{"choice":"B"}', '{"choice":"A"}'
             kind = "cy"
         trials.append(
             {
@@ -30,7 +32,7 @@ def _build_sample_receipt() -> dict[str, object]:
                 "order": "xy",
                 "prompt_sha256": "abc",
                 "prompt": "p",
-                "raw_response": '{"choice":"A"}',
+                "raw_response": raw_xy,
                 "parsed": px,
             }
         )
@@ -41,7 +43,7 @@ def _build_sample_receipt() -> dict[str, object]:
                 "order": "yx",
                 "prompt_sha256": "def",
                 "prompt": "p",
-                "raw_response": '{"choice":"B"}',
+                "raw_response": raw_yx,
                 "parsed": py,
             }
         )

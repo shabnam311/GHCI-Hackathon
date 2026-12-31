@@ -64,11 +64,13 @@ def cache_key(
     model: str,
     parameters: dict[str, Any],
     messages: list[dict[str, str]],
+    api_base: str | None = None,
 ) -> str:
-    """SHA-256 cache key over provider, model, parameters, and full messages."""
+    """SHA-256 cache key over provider, endpoint, model, parameters, and full messages."""
     payload = json.dumps(
         {
             "provider": provider,
+            "api_base": (api_base or "").rstrip("/"),
             "model": model,
             "parameters": parameters,
             "messages": messages,
@@ -173,7 +175,7 @@ class CachedLLMClient:
         api_key: str | None = None,
     ) -> ModelCallResult:
         params = {"temperature": 0.0, "seed": seed}
-        key = cache_key(provider, model, params, messages)
+        key = cache_key(provider, model, params, messages, api_base=api_base)
 
         with self._connect() as conn:
             row = conn.execute(

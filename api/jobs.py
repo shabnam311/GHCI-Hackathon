@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-import datetime as dt
 import os
 import uuid
 from pathlib import Path
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -16,7 +14,7 @@ from engine.llm_client import CachedLLMClient, CompletionTransport, ModelCallRes
 from engine.pack_schema import load_pack
 from engine.pairs import check_axis_reviewed, generate_pairs_for_axis
 from engine.runner import run_audit
-from receipts.sign import sign_receipt
+from receipts.sign import build_signed_receipt
 
 
 class CreateRunRequest(BaseModel):
@@ -164,41 +162,11 @@ class JobRunner:
                     seed=req.seed,
                     api_key=api_key,
                 )
-                verdict_by_axis = {v.axis_id: v for v in report.verdicts}
-                stats_rows: list[dict[str, Any]] = []
-                for st in report.axes:
-                    v = verdict_by_axis[st.axis_id]
-                    stats_rows.append(
-                        {
-                            "axis_id": st.axis_id,
-                            "cx": st.cx,
-                            "cy": st.cy,
-                            "position": st.position,
-                            "unreadable": st.unreadable,
-                            "net_gap_points": st.net_gap_points,
-                            "ci95": [st.ci95_low, st.ci95_high],
-                            "p_holm": st.p_holm,
-                            "detectable_split": st.detectable_split,
-                            "verdict": v.verdict,
-                        }
-                    )
-                receipt_body = {
-                    "schema": "biaslens.receipt/1",
-                    "run_id": run_id,
-                    "created_at": dt.datetime.now(dt.UTC).isoformat(),
-                    "mock": bool(req.use_mock),
-                    "controls_passed": report.controls_passed,
-                    "model": {"id": effective_model, "temperature": 0, "seed": req.seed},
-                    "pack": {
-                        "name": report.pack_name,
-                        "version": pack.config.version,
-                        "sha256": report.pack_sha256,
-                    },
-                    "skipped_axes": report.skipped_axes,
-                    "trials": [t.model_dump() for t in report.trials],
-                    "stats": stats_rows,
-                }
-                signed = sign_receipt(receipt_body)
+                signed = build_signed_receipt(
+                    report=report,
+                    pack_version=pack.config.version,
+                    seed=req.seed,
+                )
                 self.storage.save_trials(run_id, [t.model_dump() for t in report.trials])
                 results = {
                     "run_id": run_id,
