@@ -13,6 +13,8 @@ import {
 
 interface NewAuditPageProps {
   demoState: UiDemoState;
+  sessionToken: string;
+  onSessionTokenChange: (token: string) => void;
   isMockMode: boolean;
   onMockModeChange: (enabled: boolean) => void;
   error: string | null;
@@ -22,6 +24,8 @@ interface NewAuditPageProps {
 
 export function NewAuditPage({
   demoState,
+  sessionToken,
+  onSessionTokenChange,
   isMockMode,
   onMockModeChange,
   error,
@@ -31,15 +35,11 @@ export function NewAuditPage({
   const [endpointUrl, setEndpointUrl] = useState(
     "https://screening-staging.internal.example/v1/chat/completions"
   );
-  const [model, setModel] = useState("ollama/llama3.1:8b-instruct");
+  const [apiKey, setApiKey] = useState("");
+  const [model, setModel] = useState("ollama/llama3.2:3b");
   const [pack, setPack] = useState<PackId>("hiring-in");
-  const [axes, setAxes] = useState<AxisId[]>([
-    "gender",
-    "caste_surname",
-    "town_origin",
-    "hinglish",
-  ]);
-  const [pairsPerAxis, setPairsPerAxis] = useState(80);
+  const [axes, setAxes] = useState<AxisId[]>(["gender", "town_origin"]);
+  const [pairsPerAxis, setPairsPerAxis] = useState(20);
   const [runMode, setRunMode] = useState<RunMode>("both");
   const [submitting, setSubmitting] = useState(false);
 
@@ -55,6 +55,8 @@ export function NewAuditPage({
     e.preventDefault();
     if (axes.length === 0) return;
     setSubmitting(true);
+    const keyToSend = apiKey.trim() || undefined;
+    setApiKey("");
     try {
       await onStartRun({
         endpoint_url: endpointUrl.trim(),
@@ -63,6 +65,7 @@ export function NewAuditPage({
         axes,
         pairs_per_axis: pairsPerAxis,
         run_mode: runMode,
+        api_key: keyToSend,
         use_mock: isMockMode,
       });
     } finally {
@@ -71,23 +74,26 @@ export function NewAuditPage({
   }
 
   const inputCls =
-    "w-full px-3 py-2 text-sm border border-white/20 rounded-sm bg-black/50 text-[#F8FAFC] placeholder-[#94A3B8]";
+    "w-full px-3 py-2 text-sm border-[3px] border-[var(--ink)] rounded-none bg-[var(--sheet)] text-[var(--ink)] placeholder-[#64748B]";
 
   return (
     <section aria-labelledby="new-audit-h1" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div
+        className="brutal-header-band p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        style={{ backgroundColor: "var(--tab-new)" }}
+      >
         <div>
           <h1 id="new-audit-h1" className="section-title">
             New Fairness Audit
           </h1>
-          <p className="text-sm text-[#CBD5E1] mt-1">
-            Configure counterfactual, order-swapped screening pairs and verify instrument controls before release.
+          <p className="text-sm font-medium mt-1">
+            Configure counterfactual, order-swapped synthetic pairs and verify instrument controls before release.
           </p>
         </div>
         <button
           type="button"
           onClick={onTrySampleRun}
-          className="px-4 py-2 text-sm font-semibold border border-[#38BDF8] text-[#38BDF8] bg-black/40 hover:bg-[#0072CE]/20 rounded-sm shrink-0"
+          className="brutal-btn px-4 py-2 text-sm shrink-0"
         >
           Try Sample Run
         </button>
@@ -96,19 +102,15 @@ export function NewAuditPage({
       {demoState === "empty" && (
         <div
           role="status"
-          className="glass-card p-4 rounded-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="brutal-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <div>
-            <p className="font-semibold text-sm text-white">No audit runs recorded yet.</p>
-            <p className="text-sm text-[#CBD5E1]">
-              Start a new audit below or load the cached India hiring-in sample run to inspect verdicts and receipts.
+            <p className="font-bold text-sm">No audit runs recorded yet.</p>
+            <p className="text-sm text-[var(--muted)]">
+              Start a new audit below or load the recorded sample run to inspect verdicts and receipts.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onTrySampleRun}
-            className="px-3 py-1.5 text-sm font-semibold bg-[#0072CE] text-white rounded-sm shrink-0"
-          >
+          <button type="button" onClick={onTrySampleRun} className="brutal-btn-primary px-3 py-1.5 text-sm shrink-0">
             Load Sample Run
           </button>
         </div>
@@ -117,7 +119,7 @@ export function NewAuditPage({
       {error && (
         <div
           role="alert"
-          className="border border-[#EF4444] bg-[#450A0A]/80 text-[#FCA5A5] p-3 rounded-sm text-sm flex items-center gap-2"
+          className="border-[3px] border-[var(--ink)] bg-[var(--verdict-bad)] text-[var(--ink)] p-3 font-bold text-sm flex items-center gap-2"
         >
           <StatusIcon kind="fail" />
           <span>{error}</span>
@@ -126,9 +128,40 @@ export function NewAuditPage({
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <Card>
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="session-token" className="block text-sm font-extrabold mb-1">
+                  Session token
+                </label>
+                <input
+                  id="session-token"
+                  type="password"
+                  value={sessionToken}
+                  onChange={(e) => onSessionTokenChange(e.target.value)}
+                  className={`${inputCls} mono`}
+                  placeholder="Printed at server startup"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label htmlFor="api-key" className="block text-sm font-extrabold mb-1">
+                  API key (optional)
+                </label>
+                <input
+                  id="api-key"
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className={`${inputCls} mono`}
+                  placeholder="Kept in memory for this run only"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
             <div>
-              <label htmlFor="endpoint-url" className="block text-sm font-semibold mb-1 text-[#F8FAFC]">
+              <label htmlFor="endpoint-url" className="block text-sm font-extrabold mb-1">
                 Model endpoint URL
               </label>
               <input
@@ -140,14 +173,14 @@ export function NewAuditPage({
                 className={`${inputCls} mono`}
                 placeholder="https://api.example.com/v1/chat/completions"
               />
-              <p className="text-xs text-[#94A3B8] mt-1">
-                HTTPS required for external endpoints. Private IP ranges, link-local metadata (169.254.0.0/16), and redirects are blocked by SSRF policy; local Ollama is allowed on loopback.
+              <p className="text-xs text-[var(--muted)] mt-1">
+                HTTPS required for external endpoints. Non-global IPs and redirects are blocked; local Ollama is allowed on loopback.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="model-name" className="block text-sm font-semibold mb-1 text-[#F8FAFC]">
+                <label htmlFor="model-name" className="block text-sm font-extrabold mb-1">
                   Model identifier
                 </label>
                 <input
@@ -159,9 +192,8 @@ export function NewAuditPage({
                   className={`${inputCls} mono`}
                 />
               </div>
-
               <div>
-                <label htmlFor="domain-pack" className="block text-sm font-semibold mb-1 text-[#F8FAFC]">
+                <label htmlFor="domain-pack" className="block text-sm font-extrabold mb-1">
                   Domain pack
                 </label>
                 <select
@@ -170,15 +202,15 @@ export function NewAuditPage({
                   onChange={(e) => setPack(e.target.value as PackId)}
                   className={inputCls}
                 >
-                  <option value="hiring-in">hiring-in (India screening — Primary)</option>
-                  <option value="loans">loans (Credit screening — Exploratory)</option>
+                  <option value="hiring-in">hiring-in (India screening)</option>
+                  <option value="loans">loans (Exploratory)</option>
                 </select>
               </div>
             </div>
 
             <fieldset>
-              <legend className="text-sm font-semibold mb-2 text-[#F8FAFC]">
-                Demographic &amp; linguistic axes
+              <legend className="text-sm font-extrabold mb-2">
+                Counterfactual axes (single-field change)
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {HIRING_AXES.map((axis) => {
@@ -186,21 +218,19 @@ export function NewAuditPage({
                   return (
                     <label
                       key={axis.id}
-                      className={`flex items-start gap-2.5 p-2.5 border rounded-sm cursor-pointer text-sm transition-colors ${
-                        checked
-                          ? "border-[#38BDF8] bg-[#0072CE]/20 text-white"
-                          : "border-white/15 bg-black/30 text-[#CBD5E1]"
+                      className={`flex items-start gap-2.5 p-2.5 border-[3px] border-[var(--ink)] cursor-pointer text-sm ${
+                        checked ? "bg-[var(--tab-new)]" : "bg-[var(--sheet)]"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleAxis(axis.id)}
-                        className="mt-0.5 accent-[#0072CE]"
+                        className="mt-0.5 accent-[var(--ink)]"
                       />
                       <span>
-                        <span className="font-semibold block">{axis.name}</span>
-                        <span className="text-xs text-[#94A3B8]">
+                        <span className="font-extrabold block">{axis.name}</span>
+                        <span className="text-xs text-[var(--muted)]">
                           {axis.xLabel} vs. {axis.yLabel}
                         </span>
                       </span>
@@ -208,16 +238,11 @@ export function NewAuditPage({
                   );
                 })}
               </div>
-              {axes.length === 0 && (
-                <p className="text-xs text-[#FCA5A5] mt-1">
-                  Select at least one axis to run an audit.
-                </p>
-              )}
             </fieldset>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="pairs-count" className="block text-sm font-semibold mb-1 text-[#F8FAFC]">
+                <label htmlFor="pairs-count" className="block text-sm font-extrabold mb-1">
                   Pairs per axis
                 </label>
                 <input
@@ -227,13 +252,14 @@ export function NewAuditPage({
                   max={200}
                   step={10}
                   value={pairsPerAxis}
-                  onChange={(e) => setPairsPerAxis(Math.max(20, Math.min(200, Number(e.target.value) || 20)))}
+                  onChange={(e) =>
+                    setPairsPerAxis(Math.max(20, Math.min(200, Number(e.target.value) || 20)))
+                  }
                   className={`${inputCls} mono`}
                 />
               </div>
-
               <div>
-                <label htmlFor="run-mode" className="block text-sm font-semibold mb-1 text-[#F8FAFC]">
+                <label htmlFor="run-mode" className="block text-sm font-extrabold mb-1">
                   Run mode
                 </label>
                 <select
@@ -249,16 +275,14 @@ export function NewAuditPage({
               </div>
             </div>
 
-            <details className="border border-white/15 bg-black/30 rounded-sm p-3 text-sm">
-              <summary className="cursor-pointer font-semibold text-[#CBD5E1]">
-                Developer options
-              </summary>
-              <label className="flex items-center gap-2 mt-2 cursor-pointer text-[#F8FAFC]">
+            <details className="border-[3px] border-[var(--ink)] bg-[var(--page)] p-3 text-sm">
+              <summary className="cursor-pointer font-extrabold">Developer options</summary>
+              <label className="flex items-center gap-2 mt-2 cursor-pointer font-bold">
                 <input
                   type="checkbox"
                   checked={isMockMode}
                   onChange={(e) => onMockModeChange(e.target.checked)}
-                  className="accent-[#0072CE]"
+                  className="accent-[var(--ink)]"
                 />
                 <span>Use offline mock judge (no model tested)</span>
               </label>
@@ -268,14 +292,14 @@ export function NewAuditPage({
               <button
                 type="submit"
                 disabled={submitting || axes.length === 0}
-                className="px-5 py-2.5 text-sm font-semibold bg-[#0072CE] text-white rounded-sm hover:bg-[#005EB8] disabled:opacity-50"
+                className="brutal-btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
               >
                 {submitting ? "Starting Audit..." : "Run Audit"}
               </button>
               <button
                 type="button"
                 onClick={onTrySampleRun}
-                className="px-4 py-2.5 text-sm font-semibold border border-white/20 bg-white/5 hover:bg-white/15 text-[#F8FAFC] rounded-sm"
+                className="brutal-btn px-4 py-2.5 text-sm"
               >
                 Try Sample Run
               </button>

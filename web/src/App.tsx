@@ -58,6 +58,7 @@ export default function App() {
   const [receipt, setReceipt] = useState<AuditReceiptV1 | null>(null);
   const [evidenceAxis, setEvidenceAxis] = useState<string>("all");
   const [err, setErr] = useState<string | null>(null);
+  const [sessionToken, setSessionToken] = useState("");
   const [mockMode, setMockMode] = useState<boolean>(() => isMockModeEnabled());
 
   function handleMockModeChange(enabled: boolean) {
@@ -76,11 +77,11 @@ export default function App() {
   const loadCompletedBundle = useCallback(
     async (runId: string, state: typeof demoState) => {
       const [st, res, ev, rep, rec] = await Promise.all([
-        biaslensApi.getRunStatus(runId, state),
-        biaslensApi.getRunResults(runId, state),
-        biaslensApi.getRunEvidence(runId),
-        biaslensApi.getProxyReport(runId),
-        biaslensApi.getRunReceipt(runId),
+        biaslensApi.getRunStatus(runId, state, sessionToken),
+        biaslensApi.getRunResults(runId, state, sessionToken),
+        biaslensApi.getRunEvidence(runId, sessionToken),
+        biaslensApi.getProxyReport(runId, sessionToken),
+        biaslensApi.getRunReceipt(runId, sessionToken),
       ]);
       setStatus(st);
       setResults(res);
@@ -88,7 +89,7 @@ export default function App() {
       setProxyReport(rep);
       setReceipt(rec);
     },
-    []
+    [sessionToken]
   );
 
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function App() {
 
     const timer = setInterval(() => {
       void (async () => {
-        const st = await biaslensApi.getRunStatus(activeRunId, demoState);
+        const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
         setStatus(st);
         if (st.status === "completed") {
           await loadCompletedBundle(activeRunId, demoState);
@@ -115,17 +116,21 @@ export default function App() {
       })();
     }, 500);
     return () => clearInterval(timer);
-  }, [activeRunId, demoState, status, loadCompletedBundle]);
+  }, [activeRunId, demoState, status, sessionToken, loadCompletedBundle]);
 
   async function handleStartRun(payload: CreateRunPayload) {
     setErr(null);
-    const created = await biaslensApi.createRun(payload);
+    const created = await biaslensApi.createRun(payload, sessionToken);
     setActiveRunId(created.run_id);
     setResults(null);
     setEvidence([]);
     setProxyReport(null);
     setReceipt(null);
-    const initialStatus = await biaslensApi.getRunStatus(created.run_id, demoState);
+    const initialStatus = await biaslensApi.getRunStatus(
+      created.run_id,
+      demoState,
+      sessionToken
+    );
     setStatus(initialStatus);
     setUnlocked({
       new: true,
@@ -138,15 +143,15 @@ export default function App() {
   }
 
   async function handleCancel() {
-    await biaslensApi.cancelRun(activeRunId);
-    const st = await biaslensApi.getRunStatus(activeRunId, demoState);
+    await biaslensApi.cancelRun(activeRunId, sessionToken);
+    const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
     setStatus(st);
   }
 
   async function handleTrySampleRun() {
     setErr(null);
     try {
-      const sample = await biaslensApi.getSampleRun();
+      const sample = await biaslensApi.getSampleRun(sessionToken);
       const labeled: RunResults = {
         ...sample,
         sample_note: sample.sample_note || "Sample data from recorded run",
@@ -209,6 +214,8 @@ export default function App() {
         <SectionDeck id={SECTION_IDS.new} sectionKey="new" onVisible={setActiveSection}>
           <NewAuditPage
             demoState={demoState}
+            sessionToken={sessionToken}
+            onSessionTokenChange={setSessionToken}
             isMockMode={mockMode}
             onMockModeChange={handleMockModeChange}
             error={err}

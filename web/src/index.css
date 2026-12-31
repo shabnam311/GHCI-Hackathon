@@ -1,18 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #0A0B0E;
-  --surface: #12151C;
-  --ink: #F8FAFC;
-  --muted: #94A3B8;
-  --accent: #0072CE;
-  --focus: #FFE45C;
-  --bad: #EF4444;
+  --page: #F1F5F9;
+  --ink: #0F172A;
+  --sheet: #FFFFFF;
+  --muted: #334155;
+
+  --tab-new: #FFD60A;
+  --tab-progress: #38BDF8;
+  --tab-results: #FF8A1F;
+  --tab-evidence: #FF7AB6;
+  --tab-fix: #B9A7FF;
+
+  --verdict-bad: #FF5A5F;
+  --verdict-good: #3DD68C;
+  --verdict-inc: #CBD5E1;
 }
 
 body {
   margin: 0;
-  background-color: var(--canvas);
+  background-color: var(--page);
   color: var(--ink);
   font-family: "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
@@ -24,24 +31,58 @@ body {
 }
 
 .brutal-nav {
-  background-color: #12151C;
-  border-bottom: 2px solid #F8FAFC;
+  background-color: var(--sheet);
+  border-bottom: 3px solid var(--ink);
 }
 
 .brutal-panel {
-  background-color: #12151C;
-  border: 2px solid #F8FAFC;
-  box-shadow: 4px 4px 0 #0072CE;
+  background-color: var(--sheet);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
   border-radius: 0;
 }
 
+.brutal-header-band {
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  border-radius: 0;
+}
+
+.brutal-btn {
+  background-color: var(--sheet);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  border-radius: 0;
+  font-weight: 700;
+}
+
+.brutal-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.brutal-btn-primary {
+  background-color: var(--tab-new);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  border-radius: 0;
+  font-weight: 800;
+}
+
+.brutal-btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
 .section-title {
-  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  color: #F8FAFC;
-  text-shadow: 3px 3px 0 #0072CE;
+  color: var(--ink);
 }
 
 @keyframes sectionRiseIn {
@@ -139,7 +180,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #FFE45C;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 

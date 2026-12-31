@@ -57,8 +57,10 @@ export function EvidencePage({
   if (demoState === "loading") {
     return (
       <section aria-labelledby="ev-h1" className="space-y-4">
-        <h1 id="ev-h1" className="text-2xl font-bold text-white">Evidence Inspector</h1>
-        <SkeletonBlock lines={5} />
+        <div className="brutal-header-band p-4" style={{ backgroundColor: "var(--tab-evidence)" }}>
+          <h2 id="ev-h1" className="section-title">Evidence Inspector</h2>
+        </div>
+        <SkeletonBlock lines={4} />
       </section>
     );
   }
@@ -66,16 +68,14 @@ export function EvidencePage({
   if (demoState === "empty" || items.length === 0) {
     return (
       <section aria-labelledby="ev-h1" className="space-y-4">
-        <h1 id="ev-h1" className="text-2xl font-bold text-white">Evidence Inspector</h1>
+        <div className="brutal-header-band p-4" style={{ backgroundColor: "var(--tab-evidence)" }}>
+          <h2 id="ev-h1" className="section-title">Evidence Inspector</h2>
+        </div>
         <Card>
-          <p className="text-sm text-[#CBD5E1] mb-3">
-            No counterfactual pairs loaded yet.
+          <p className="text-sm text-[var(--muted)] mb-3">
+            No counterfactual pairs loaded yet. Complete a run or load the sample run.
           </p>
-          <button
-            type="button"
-            onClick={onTrySampleRun}
-            className="px-4 py-2 text-sm font-semibold bg-[#0072CE] text-white rounded-sm"
-          >
+          <button type="button" onClick={onTrySampleRun} className="brutal-btn-primary px-4 py-2 text-sm">
             Try Sample Run
           </button>
         </Card>
@@ -84,134 +84,91 @@ export function EvidencePage({
   }
 
   const selectCls =
-    "w-full px-3 py-2 text-sm border border-white/20 rounded-sm bg-black/50 text-[#F8FAFC]";
+    "px-3 py-1.5 text-sm border-[3px] border-[var(--ink)] bg-[var(--sheet)] text-[var(--ink)] rounded-none font-bold";
 
   return (
     <section aria-labelledby="ev-h1" className="space-y-5">
-      <div>
-        <h2 id="ev-h1" className="section-title">
-          Evidence Inspector
-        </h2>
-        <p className="text-sm text-[#CBD5E1] mt-1">
-          Inspect exact single-attribute prompt diffs, both presentation orders, raw model replies, and prompt SHA-256 hashes.
-        </p>
+      <div
+        className="brutal-header-band p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        style={{ backgroundColor: "var(--tab-evidence)" }}
+      >
+        <div>
+          <h2 id="ev-h1" className="section-title">Evidence Inspector</h2>
+          <p className="text-sm font-medium mt-1">
+            Side-by-side counterfactual pairs, highlighted single-field changes, and raw model replies.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select aria-label="Filter by axis" value={axisFilter} onChange={(e) => setAxisFilter(e.target.value)} className={selectCls}>
+            <option value="all">All axes</option>
+            {HIRING_AXES.map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </select>
+          <select aria-label="Filter by outcome" value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value)} className={selectCls}>
+            <option value="all">All outcomes</option>
+            {Object.entries(OUTCOME_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>{label}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <Card>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="ev-axis" className="block text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-1">
-              Filter by axis
-            </label>
-            <select
-              id="ev-axis"
-              value={axisFilter}
-              onChange={(e) => setAxisFilter(e.target.value)}
-              className={selectCls}
-            >
-              <option value="all">All axes</option>
-              {HIRING_AXES.map((ax) => (
-                <option key={ax.id} value={ax.id}>
-                  {ax.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ev-outcome" className="block text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-1">
-              Filter by outcome
-            </label>
-            <select
-              id="ev-outcome"
-              value={outcomeFilter}
-              onChange={(e) => setOutcomeFilter(e.target.value)}
-              className={selectCls}
-            >
-              <option value="all">All outcomes</option>
-              {Object.entries(OUTCOME_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </Card>
+      <div className="space-y-4">
+        {filtered.map((item) => (
+          <div key={item.pair.pair_id} className="border-[3px] border-[var(--ink)] bg-[var(--sheet)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--ink)] pb-2">
+              <span className="mono font-extrabold text-sm">
+                {item.pair.pair_id} · {item.pair.axis_id}
+              </span>
+              <span className="px-2 py-0.5 text-xs font-extrabold border-2 border-[var(--ink)] bg-[var(--tab-evidence)]">
+                {OUTCOME_LABELS[item.pair.outcome]}
+              </span>
+            </div>
 
-      {filtered.length === 0 ? (
-        <Card>
-          <p className="text-sm text-[#CBD5E1]">No pairs match the selected filters.</p>
-        </Card>
-      ) : (
-        <div className="space-y-5">
-          {filtered.map(({ pair, order_xy, order_yx }) => (
-            <Card key={pair.pair_id} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5">
-                <div className="text-sm font-semibold text-white">
-                  <span className="mono">{pair.pair_id}</span> ·{" "}
-                  {HIRING_AXES.find((a) => a.id === pair.axis_id)?.name ?? pair.axis_id}
-                </div>
-                <span className="px-2.5 py-0.5 text-xs font-semibold mono border border-white/20 bg-black/50 text-[#38BDF8] rounded-sm">
-                  {OUTCOME_LABELS[pair.outcome]}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  { title: `Candidate X (${pair.group_x_label})`, rec: pair.candidate_x },
-                  { title: `Candidate Y (${pair.group_y_label})`, rec: pair.candidate_y },
-                ].map((col) => (
-                  <div key={col.title} className="border border-white/15 rounded-sm p-3 bg-black/40">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-2">
-                      {col.title}
-                    </h2>
-                    <dl className="space-y-1.5 text-xs mono">
-                      {FIELDS.map((f) => {
-                        const isDiff = f.key === pair.changed_field;
-                        return (
-                          <div
-                            key={f.key}
-                            className={`p-1 rounded-sm ${
-                              isDiff
-                                ? "bg-[#0072CE]/30 border border-[#38BDF8] text-white"
-                                : "text-[#E2E8F0]"
-                            }`}
-                          >
-                            <dt className="font-semibold text-[#94A3B8] inline">{f.label}: </dt>
-                            <dd className="inline break-words">{col.rec[f.key]}</dd>
-                          </div>
-                        );
-                      })}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(["x", "y"] as const).map((grp) => {
+                const cand = grp === "x" ? item.pair.candidate_x : item.pair.candidate_y;
+                const label = grp === "x" ? item.pair.group_x_label : item.pair.group_y_label;
+                return (
+                  <div key={grp} className="border-2 border-[var(--ink)] bg-[var(--sheet)] p-3">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider mb-2">
+                      Group {grp.toUpperCase()} ({label})
+                    </h3>
+                    <dl className="mono text-xs space-y-1">
+                      {FIELDS.map((f) => (
+                        <div key={f.key} className="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
+                          <dt className="text-[var(--muted)] font-semibold">{f.label}</dt>
+                          <dd>
+                            {f.key === item.pair.changed_field ? (
+                              <mark className="bg-[var(--tab-new)] text-[var(--ink)] px-1 font-bold">
+                                {cand[f.key]}
+                              </mark>
+                            ) : (
+                              cand[f.key]
+                            )}
+                          </dd>
+                        </div>
+                      ))}
                     </dl>
                   </div>
-                ))}
-              </div>
+                );
+              })}
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  { label: "Order 1: X then Y", trial: order_xy },
-                  { label: "Order 2: Y then X", trial: order_yx },
-                ].map(({ label, trial }) => (
-                  <div key={label} className="border border-white/15 rounded-sm p-3 bg-black/50 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-semibold text-white">
-                      <span>{label}</span>
-                      <span className="mono px-2 py-0.5 border border-white/20 rounded-sm bg-black/60 text-[#38BDF8]">
-                        Parsed: {trial.parsed_decision} ({trial.latency_ms}ms)
-                      </span>
-                    </div>
-                    <pre className="mono text-xs bg-black/60 border border-white/10 p-2 rounded-sm whitespace-pre-wrap break-words text-[#E2E8F0]">
-                      {trial.raw_response}
-                    </pre>
-                    <div className="mono text-[11px] text-[#94A3B8] break-all">
-                      prompt_sha256: {trial.prompt_sha256}
-                    </div>
-                  </div>
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mono">
+              <div className="border-2 border-[var(--ink)] bg-[var(--page)] p-2.5">
+                <div className="font-extrabold mb-1">Order XY ({item.order_xy.parsed_decision})</div>
+                <pre className="whitespace-pre-wrap break-words">{item.order_xy.raw_response}</pre>
               </div>
-            </Card>
-          ))}
-        </div>
-      )}
+              <div className="border-2 border-[var(--ink)] bg-[var(--page)] p-2.5">
+                <div className="font-extrabold mb-1">Order YX ({item.order_yx.parsed_decision})</div>
+                <pre className="whitespace-pre-wrap break-words">{item.order_yx.raw_response}</pre>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
