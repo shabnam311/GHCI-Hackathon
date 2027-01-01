@@ -167,7 +167,13 @@ def main(argv: list[str] | None = None) -> int:
                 t,
                 t,
             )
+        import datetime as dt
+
         rep = ProxyEvalReport(
+            normaliser_model=args.normaliser,
+            scorer_model=args.scorer,
+            probe_model=args.probe,
+            created_at=dt.datetime.now(dt.UTC).isoformat(),
             same_pairs_before_gap=before_gap,
             same_pairs_after_gap=after_gap,
             same_pairs_review_rate=rev,

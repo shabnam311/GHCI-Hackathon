@@ -140,3 +140,24 @@ def test_progress_total_excludes_skipped_axes(tmp_path: Path) -> None:
         assert row["progress_total"] == expected
 
     asyncio.run(_run())
+
+
+def test_sample_endpoint_returns_complete_bundle() -> None:
+    import os
+
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+
+    os.environ["BIAS_LENS_SESSION_TOKEN"] = "test-session-token-123"
+    client = TestClient(app)
+    resp = client.get(
+        "/api/sample",
+        headers={"Authorization": "Bearer test-session-token-123"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["results"]["run_id"] == "f0a595d7fe83"
+    assert len(data["evidence"]) == 20
+    assert data["receipt"]["schema"] == "biaslens.receipt/1"
+    assert data["proxy_report"]["scorer_model"] == "ollama/qwen2.5:7b"

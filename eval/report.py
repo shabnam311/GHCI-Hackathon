@@ -23,6 +23,10 @@ class LeakageResult(BaseModel):
 
 
 class ProxyEvalReport(BaseModel):
+    normaliser_model: str = ""
+    scorer_model: str = ""
+    probe_model: str = ""
+    created_at: str = ""
     same_pairs_before_gap: float
     same_pairs_after_gap: float
     same_pairs_review_rate: float

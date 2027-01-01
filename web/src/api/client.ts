@@ -6,6 +6,7 @@ import type {
   RunEstimate,
   RunResults,
   RunStatus,
+  SampleRunBundle,
 } from "../types/audit";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -88,7 +89,7 @@ export const liveApi = {
     return apiFetch(`/api/runs/${encodeURIComponent(runId)}/receipt`, token);
   },
 
-  getSampleRun(token = ""): Promise<RunResults> {
+  getSampleRun(token = ""): Promise<SampleRunBundle | RunResults> {
     return apiFetch("/api/sample", token);
   },
 };

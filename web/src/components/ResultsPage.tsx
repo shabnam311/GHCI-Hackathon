@@ -79,13 +79,19 @@ export function ResultsPage({
         style={{ backgroundColor: "var(--tab-results)" }}
       >
         <div>
-          <h2 id="res-h1" className="section-title">
-            Audit Verdict: <span className="mono">{results.model}</span>
+          <h2 id="res-h1" className="section-title flex flex-wrap items-center gap-2">
+            <span>
+              Audit Verdict: <span className="mono">{results.model}</span>
+            </span>
+            {results.sample_note && (
+              <span className="px-2.5 py-0.5 text-xs font-extrabold uppercase border-[3px] border-[var(--ink)] bg-[var(--tab-new)]">
+                {results.sample_note}
+              </span>
+            )}
           </h2>
           <p className="text-sm font-bold mt-1">
             Pack: <span className="mono">{results.pack_name}</span> · Mode:{" "}
             <span className="mono">{results.run_mode}</span>
-            {results.sample_note ? ` · ${results.sample_note}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">

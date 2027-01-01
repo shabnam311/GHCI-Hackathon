@@ -8,6 +8,7 @@ import type {
   RunMode,
   RunResults,
   RunStatus,
+  SampleRunBundle,
 } from "../types/audit";
 
 export const USE_MOCKS = false;
@@ -78,7 +79,7 @@ export const biaslensApi = {
     return liveApi.getRunReceipt(runId, token);
   },
 
-  getSampleRun(token = ""): Promise<RunResults> {
+  getSampleRun(token = ""): Promise<SampleRunBundle | RunResults> {
     return liveApi.getSampleRun(token);
   },
 };

@@ -184,6 +184,10 @@ export interface EvidencePairItem {
 }
 
 export interface ProxyEvalReport {
+  normaliser_model?: string;
+  scorer_model?: string;
+  probe_model?: string;
+  created_at?: string;
   same_pairs_before_gap: number;
   same_pairs_after_gap: number;
   same_pairs_review_rate: number;
@@ -212,4 +216,11 @@ export interface AuditReceiptV1 {
   }>;
   stats: AxisStats[];
   signature: { alg: "Ed25519"; public_key: string; value: string };
+}
+
+export interface SampleRunBundle {
+  results: RunResults;
+  evidence?: EvidencePairItem[];
+  receipt?: AuditReceiptV1 | null;
+  proxy_report?: ProxyEvalReport | null;
 }

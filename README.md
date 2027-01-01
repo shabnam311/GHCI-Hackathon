@@ -4,34 +4,68 @@ BiasLens is a release gate for AI screening. It tests an LLM for India-specific 
 
 Full specification: [docs/plan.md](docs/plan.md) · Security controls: [SECURITY.md](SECURITY.md) · Model & data card: [MODEL_AND_DATA_CARD.md](MODEL_AND_DATA_CARD.md)
 
-## Quick Start (One Command)
+## Quick Start (Local Server + Web UI)
+
+```bash
+# 1. Create virtualenv and install hashed dependencies
+python -m venv .venv
+# Linux/macOS:
+.venv/bin/pip install --require-hashes -r requirements-dev.txt
+# Windows (PowerShell):
+.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt
+
+# 2. Build the web frontend
+cd web && npm ci && npm run build && cd ..
+
+# 3. Pull local Ollama models (if testing locally)
+ollama pull qwen2.5:7b
+ollama pull llama3.2:3b
+ollama pull qwen2.5:3b
+ollama pull gemma2:2b
+
+# 4. Start the API + built web app (set a session token; enable local Ollama if using 127.0.0.1:11434)
+# Linux/macOS:
+BIAS_LENS_SESSION_TOKEN=dev-token-123 ALLOW_LOCAL_OLLAMA=true .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+# Windows (PowerShell):
+$env:BIAS_LENS_SESSION_TOKEN="dev-token-123"; $env:ALLOW_LOCAL_OLLAMA="true"; .venv\Scripts\uvicorn.exe api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/`, enter your `BIAS_LENS_SESSION_TOKEN` in **Session token**, and run an audit or click **Try Sample Run** to inspect the recorded `qwen2.5:7b` run.
+
+## Docker Compose
 
 ```bash
 docker compose up --build -d
 # Open http://127.0.0.1:8000/ (health check: http://127.0.0.1:8000/health)
 ```
 
-## Local Development
+> Note: A Docker container cannot reach Ollama on the host via `127.0.0.1`. Use the local Python server above when testing local Ollama models.
+
+## CLI Commands
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt
-# Linux/macOS: .venv/bin/pip install --require-hashes -r requirements-dev.txt
+# Run an audit (saves a signed receipt in eval/results/<run_id>.audit.json)
+python -m cli.biaslens run --pack packs/hiring --model ollama/qwen2.5:7b --axes gender,town_origin --pairs 100
 
-# 1. Generate counterfactual pairs
-.venv/Scripts/python.exe -m cli.biaslens pairs --pack packs/hiring --out eval/hiring_pairs.json --seed 42 --pairs 100
+# Verify a receipt signed by your local key (~/.biaslens/public_key.hex)
+python -m cli.biaslens verify eval/results/<run_id>.audit.json
 
-# 2. Run CI fairness gate (exit 0=not detected, 1=bias, 2=inconclusive/error)
-.venv/Scripts/python.exe -m cli.biaslens gate --config biaslens.yml
+# Verify the committed sample receipts from another machine using the published public key
+python -m cli.biaslens verify eval/results/f0a595d7fe83.audit.json --public-key 07160545cc2771f00a16a7621e5f022b8687be8257e2419f2728d9b5f860277b
 
-# 3. Verify a signed receipt (.audit.json) and render printable HTML
-.venv/Scripts/python.exe -m cli.biaslens verify path/to/receipt.audit.json
-.venv/Scripts/python.exe -m cli.biaslens report path/to/receipt.audit.json --out report.html
+# Evaluate the de-biasing proxy
+python -m cli.biaslens eval-proxy --pack packs/hiring --normaliser ollama/qwen2.5:3b --scorer ollama/qwen2.5:7b --probe ollama/gemma2:2b --pairs 20 --out eval/results/proxy_report.json
 
-# 4. Run checks and tests
-.venv/Scripts/ruff.exe check .
-.venv/Scripts/mypy.exe api engine proxy receipts cli eval tests
-.venv/Scripts/pytest.exe
+# Render a printable HTML report
+python -m cli.biaslens report eval/results/f0a595d7fe83.audit.json --out report.html
+
+# Run CI fairness gate (exit 0=not detected, 1=bias, 2=inconclusive/error)
+python -m cli.biaslens gate --config biaslens.yml
+
+# Run linters, type checks, and tests
+ruff check .
+mypy api engine proxy receipts cli tests
+pytest
 ```
 
 ## Method & Limitations

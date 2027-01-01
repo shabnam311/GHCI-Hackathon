@@ -169,13 +169,18 @@ export default function App() {
   async function handleTrySampleRun() {
     setErr(null);
     try {
-      const sample = await biaslensApi.getSampleRun(sessionToken);
+      const payload = await biaslensApi.getSampleRun(sessionToken);
+      const isBundle = "results" in payload;
+      const sampleRes = isBundle ? payload.results : payload;
       const labeled: RunResults = {
-        ...sample,
-        sample_note: sample.sample_note || "Sample data from recorded run",
+        ...sampleRes,
+        sample_note: sampleRes.sample_note || "Recorded run",
       };
       setActiveRunId(labeled.run_id || "sample-run");
       setResults(labeled);
+      setEvidence(isBundle && payload.evidence ? payload.evidence : []);
+      setReceipt(isBundle && payload.receipt ? payload.receipt : null);
+      setProxyReport(isBundle && payload.proxy_report ? payload.proxy_report : null);
       setUnlocked(ALL_UNLOCKED);
       updateDemoState("default");
       scrollToSection("results");

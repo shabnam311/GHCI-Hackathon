@@ -1,7 +1,11 @@
 {
+  "normaliser_model": "ollama/qwen2.5:3b",
+  "scorer_model": "ollama/qwen2.5:7b",
+  "probe_model": "ollama/gemma2:2b",
+  "created_at": "2027-01-01T08:03:33.198627+00:00",
   "same_pairs_before_gap": 0.0,
   "same_pairs_after_gap": 0.0,
-  "same_pairs_review_rate": 0.975,
+  "same_pairs_review_rate": 1.0,
   "hidden_before_gap": null,
   "hidden_after_gap": null,
   "hidden_review_rate": null,
