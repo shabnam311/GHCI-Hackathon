@@ -16,7 +16,7 @@ export function EstimatorCard({
 }: EstimatorCardProps) {
   return (
     <Card aria-label="Pre-run cost and call estimator">
-      <h2 className="text-sm font-extrabold uppercase tracking-wider text-[var(--ink)] bg-[var(--tab-new)] border-[3px] border-[var(--ink)] px-2.5 py-1 inline-block mb-4">
+      <h2 className="text-sm font-extrabold uppercase tracking-wider text-[var(--ink)] bg-[var(--tab-progress)] border-[3px] border-[var(--ink)] px-2.5 py-1 inline-block mb-4">
         Pre-Run Estimator
       </h2>
       <dl className="space-y-3 text-sm">

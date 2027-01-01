@@ -134,7 +134,7 @@ export function RunProgressPage({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3 bg-[var(--tab-new)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
             Per-Axis Progress
           </h3>
           <div className="space-y-2.5 text-sm">
@@ -156,7 +156,7 @@ export function RunProgressPage({
         </Card>
 
         <Card>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3 bg-[var(--tab-fix)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
             Instrument Controls &amp; Log
           </h3>
           <div className="space-y-2 text-sm mb-3">

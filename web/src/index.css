@@ -6,10 +6,14 @@
   --sheet: #FFFFFF;
   --muted: #334155;
 
+  --intro-calm: #4C35C9;
+  --intro-smoke: #FF8A1F;
+  --intro-kaboom: #FF4D5E;
+
   --tab-new: #FFD60A;
-  --tab-progress: #38BDF8;
-  --tab-results: #FF8A1F;
-  --tab-evidence: #FF7AB6;
+  --tab-progress: #4CC9F0;
+  --tab-results: #FF9F45;
+  --tab-evidence: #FF8FC2;
   --tab-fix: #B9A7FF;
 
   --verdict-bad: #FF5A5F;
@@ -77,6 +81,20 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
+.brutal-btn-ink {
+  background-color: var(--ink);
+  color: var(--sheet);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  border-radius: 0;
+  font-weight: 800;
+}
+
+.brutal-btn-ink:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
 .section-title {
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 800;
@@ -136,9 +154,9 @@ body {
   line-height: 1.08;
   padding-top: 0.08em;
   letter-spacing: 0.04em;
-  color: #ffffff;
-  -webkit-text-stroke: 3px #000000;
-  text-shadow: 0 6px 0 #000000, 4px 4px 0 #0072CE;
+  color: #FFFFFF;
+  -webkit-text-stroke: 3px #0F172A;
+  text-shadow: 4px 4px 0 #0F172A;
 }
 
 @keyframes gtaSlamOutro {

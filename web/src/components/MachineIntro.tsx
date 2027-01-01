@@ -60,39 +60,36 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
       ? "CRITICAL MELTDOWN — KABOOM! (SCROLL TO ENTER SITE)"
       : "ENTERING BIASLENS...";
 
+  const stageBg =
+    phase === "title" || stage === 0
+      ? "var(--intro-calm)"
+      : stage === 1
+      ? "var(--intro-smoke)"
+      : "var(--intro-kaboom)";
+  const isCalm = phase === "title" || stage === 0;
+
   return (
     <div
       ref={trackRef}
-      className={`relative bg-black text-white ${phase === "machine" ? "h-[260vh]" : "h-screen overflow-hidden"}`}
-      aria-label="GHCI'27 and Break the Machine intro"
+      style={{ backgroundColor: stageBg }}
+      className={`relative transition-colors duration-250 ${isCalm ? "text-[#FFFFFF]" : "text-[#0F172A]"} ${
+        phase === "machine" ? "h-[260vh]" : "h-screen overflow-hidden"
+      }`}
+      aria-label="BiasLens Break the Machine intro"
     >
       <div
-        className="sticky top-0 h-screen flex flex-col items-center justify-center px-4 overflow-hidden bg-black"
-        style={{ opacity: phase === "machine" ? stageFade : 1 }}
+        style={{ backgroundColor: stageBg, opacity: phase === "machine" ? stageFade : 1 }}
+        className="sticky top-0 h-screen flex flex-col items-center justify-center px-4 overflow-hidden transition-colors duration-250"
       >
-        {/* Brighter Among Us–style overhead spotlight cone from above */}
-        <div className="absolute inset-0 pointer-events-none flex justify-center" aria-hidden="true">
-          <div
-            className="w-[820px] max-w-full h-full"
-            style={{
-              background:
-                "conic-gradient(from 180deg at 50% -10%, transparent 148deg, rgba(226,232,240,0.30) 170deg, rgba(255,255,255,0.52) 180deg, rgba(226,232,240,0.30) 190deg, transparent 212deg)",
-            }}
-          />
-          <div
-            className="absolute bottom-[10%] w-[620px] max-w-[92vw] h-28 rounded-full blur-2xl"
-            style={{
-              background:
-                "radial-gradient(ellipse at center, rgba(255,255,255,0.28) 0%, rgba(56,189,248,0.16) 45%, transparent 75%)",
-            }}
-          />
-        </div>
-
         <div className="fixed top-5 inset-x-4 sm:inset-x-6 z-50 flex items-center justify-end pointer-events-none pt-1">
           {phase === "machine" && (
             <div className="absolute left-1/2 -translate-x-1/2 select-none text-center">
               <div className="gta-title text-4xl sm:text-5xl font-black">BiasLens</div>
-              <div className="mono text-[11px] tracking-[0.22em] uppercase text-[#FFE45C] font-bold">
+              <div
+                className={`mono text-[11px] tracking-[0.22em] uppercase font-extrabold ${
+                  isCalm ? "text-[#FFD60A]" : "text-[#0F172A]"
+                }`}
+              >
                 GHCI&apos;27 · Break The Machine
               </div>
             </div>
@@ -100,7 +97,7 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
           <button
             type="button"
             onClick={onComplete}
-            className="pointer-events-auto px-3 py-1.5 text-xs mono font-bold border-2 border-[#F8FAFC] bg-[#12151C] hover:bg-[#0072CE] text-white rounded-none shadow-[3px_3px_0_#0072CE]"
+            className="pointer-events-auto brutal-btn px-3 py-1.5 text-xs mono"
           >
             Skip Intro →
           </button>
@@ -109,14 +106,14 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
         {phase === "title" ? (
           <div className="relative z-10 text-center gta-slam-outro select-none pt-6">
             <div className="gta-title text-6xl sm:text-8xl">BiasLens</div>
-            <div className="mono text-xs sm:text-sm tracking-[0.28em] uppercase text-[#FFE45C] font-bold mt-3">
+            <div className="mono text-xs sm:text-sm tracking-[0.28em] uppercase text-[#FFD60A] font-extrabold mt-3">
               GHCI&apos;27 · Break The Machine
             </div>
           </div>
         ) : (
-          <div className="relative z-10 w-full max-w-[920px] flex flex-col items-center gap-3 machine-appear pt-12">
+          <div className="relative z-10 w-full max-w-[920px] flex flex-col items-center gap-3 machine-appear pt-14">
             <div className="w-full flex items-center justify-between gap-2 text-xs mono">
-              <span className="px-2.5 py-1 border border-white/20 bg-black/75 text-[#38BDF8] rounded-sm">
+              <span className="px-2.5 py-1 border-[3px] border-[#0F172A] bg-[#FFFFFF] text-[#0F172A] font-extrabold">
                 {statusText}
               </span>
             </div>
@@ -258,7 +255,11 @@ export function MachineIntro({ onComplete }: MachineIntroProps) {
               </g>
             </svg>
 
-            <p className="text-xs text-[#94A3B8] mono text-center">
+            <p
+              className={`text-xs mono font-bold text-center ${
+                isCalm ? "text-[#FFFFFF]" : "text-[#0F172A]"
+              }`}
+            >
               Scroll to overload the console, trigger KABOOM!, and enter the BiasLens Release Gate
             </p>
           </div>

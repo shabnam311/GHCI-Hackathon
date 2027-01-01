@@ -292,7 +292,7 @@ export function NewAuditPage({
               <button
                 type="submit"
                 disabled={submitting || axes.length === 0}
-                className="brutal-btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
+                className="brutal-btn-ink px-5 py-2.5 text-sm disabled:opacity-50"
               >
                 {submitting ? "Starting Audit..." : "Run Audit"}
               </button>

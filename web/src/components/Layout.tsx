@@ -126,7 +126,7 @@ export function Layout({
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 py-6 pb-16">
+      <main className="flex-1 w-full">
         {children}
       </main>
     </div>

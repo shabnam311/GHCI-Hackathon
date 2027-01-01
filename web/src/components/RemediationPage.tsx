@@ -142,8 +142,10 @@ export function RemediationPage({
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-extrabold">Signed Receipt &amp; CI Gate</h3>
-            <p className="mono text-xs text-[var(--muted)] mt-1">{ciSnippet}</p>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider bg-[var(--tab-progress)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
+              Signed Receipt &amp; CI Gate
+            </h3>
+            <p className="mono text-xs text-[var(--muted)] mt-1.5">{ciSnippet}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void handleCopyCi()} className="brutal-btn px-3 py-1.5 text-xs">

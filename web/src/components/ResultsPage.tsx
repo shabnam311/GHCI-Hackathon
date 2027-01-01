@@ -92,7 +92,7 @@ export function ResultsPage({
       <Card>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="space-y-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider bg-[var(--tab-progress)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
               Instrument Controls &amp; Receipt Check
             </h3>
             <div className="flex flex-wrap gap-2">

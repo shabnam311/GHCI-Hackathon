@@ -210,68 +210,88 @@ export default function App() {
         updateDemoState(next);
       }}
     >
-      <div className="space-y-20 pt-2">
-        <SectionDeck id={SECTION_IDS.new} sectionKey="new" onVisible={setActiveSection}>
-          <NewAuditPage
-            demoState={demoState}
-            sessionToken={sessionToken}
-            onSessionTokenChange={setSessionToken}
-            isMockMode={mockMode}
-            onMockModeChange={handleMockModeChange}
-            error={err}
-            onStartRun={handleStartRun}
-            onTrySampleRun={() => void handleTrySampleRun()}
-          />
-        </SectionDeck>
+      <div>
+        <div className="w-full bg-[var(--tab-new)] border-b-[3px] border-[var(--ink)]">
+          <div className="max-w-[1200px] mx-auto px-4 py-8">
+            <SectionDeck id={SECTION_IDS.new} sectionKey="new" onVisible={setActiveSection}>
+              <NewAuditPage
+                demoState={demoState}
+                sessionToken={sessionToken}
+                onSessionTokenChange={setSessionToken}
+                isMockMode={mockMode}
+                onMockModeChange={handleMockModeChange}
+                error={err}
+                onStartRun={handleStartRun}
+                onTrySampleRun={() => void handleTrySampleRun()}
+              />
+            </SectionDeck>
+          </div>
+        </div>
 
         {unlocked.progress && (
-          <SectionDeck id={SECTION_IDS.progress} sectionKey="progress" onVisible={setActiveSection}>
-            <RunProgressPage
-              status={status}
-              demoState={demoState}
-              onCancel={() => void handleCancel()}
-              onRetry={() => updateDemoState("default")}
-              onOpenResults={() => {
-                setUnlocked((prev) => ({ ...prev, results: true }));
-                scrollToSection("results");
-              }}
-              onOpenSample={() => void handleTrySampleRun()}
-            />
-          </SectionDeck>
+          <div className="w-full bg-[var(--tab-progress)] border-b-[3px] border-[var(--ink)]">
+            <div className="max-w-[1200px] mx-auto px-4 py-10">
+              <SectionDeck id={SECTION_IDS.progress} sectionKey="progress" onVisible={setActiveSection}>
+                <RunProgressPage
+                  status={status}
+                  demoState={demoState}
+                  onCancel={() => void handleCancel()}
+                  onRetry={() => updateDemoState("default")}
+                  onOpenResults={() => {
+                    setUnlocked((prev) => ({ ...prev, results: true }));
+                    scrollToSection("results");
+                  }}
+                  onOpenSample={() => void handleTrySampleRun()}
+                />
+              </SectionDeck>
+            </div>
+          </div>
         )}
 
         {unlocked.results && (
-          <SectionDeck id={SECTION_IDS.results} sectionKey="results" onVisible={setActiveSection}>
-            <ResultsPage
-              results={results}
-              demoState={demoState}
-              onNavigateEvidence={handleOpenEvidence}
-              onNavigateRemediation={handleOpenRemediation}
-              onTrySampleRun={() => void handleTrySampleRun()}
-            />
-          </SectionDeck>
+          <div className="w-full bg-[var(--tab-results)] border-b-[3px] border-[var(--ink)]">
+            <div className="max-w-[1200px] mx-auto px-4 py-10">
+              <SectionDeck id={SECTION_IDS.results} sectionKey="results" onVisible={setActiveSection}>
+                <ResultsPage
+                  results={results}
+                  demoState={demoState}
+                  onNavigateEvidence={handleOpenEvidence}
+                  onNavigateRemediation={handleOpenRemediation}
+                  onTrySampleRun={() => void handleTrySampleRun()}
+                />
+              </SectionDeck>
+            </div>
+          </div>
         )}
 
         {unlocked.evidence && (
-          <SectionDeck id={SECTION_IDS.evidence} sectionKey="evidence" onVisible={setActiveSection}>
-            <EvidencePage
-              items={evidence}
-              initialAxis={evidenceAxis}
-              demoState={demoState}
-              onTrySampleRun={() => void handleTrySampleRun()}
-            />
-          </SectionDeck>
+          <div className="w-full bg-[var(--tab-evidence)] border-b-[3px] border-[var(--ink)]">
+            <div className="max-w-[1200px] mx-auto px-4 py-10">
+              <SectionDeck id={SECTION_IDS.evidence} sectionKey="evidence" onVisible={setActiveSection}>
+                <EvidencePage
+                  items={evidence}
+                  initialAxis={evidenceAxis}
+                  demoState={demoState}
+                  onTrySampleRun={() => void handleTrySampleRun()}
+                />
+              </SectionDeck>
+            </div>
+          </div>
         )}
 
         {unlocked.remediation && (
-          <SectionDeck id={SECTION_IDS.remediation} sectionKey="remediation" onVisible={setActiveSection}>
-            <RemediationPage
-              report={proxyReport}
-              receipt={receipt}
-              demoState={demoState}
-              onTrySampleRun={() => void handleTrySampleRun()}
-            />
-          </SectionDeck>
+          <div className="w-full bg-[var(--tab-fix)] border-b-[3px] border-[var(--ink)]">
+            <div className="max-w-[1200px] mx-auto px-4 py-10">
+              <SectionDeck id={SECTION_IDS.remediation} sectionKey="remediation" onVisible={setActiveSection}>
+                <RemediationPage
+                  report={proxyReport}
+                  receipt={receipt}
+                  demoState={demoState}
+                  onTrySampleRun={() => void handleTrySampleRun()}
+                />
+              </SectionDeck>
+            </div>
+          </div>
         )}
       </div>
     </Layout>
