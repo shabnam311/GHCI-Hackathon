@@ -130,57 +130,12 @@ export function RunProgressPage({
             style={{ width: `${pct}%` }}
           />
         </div>
+        {status.error_message && (
+          <p className="mt-3 text-sm font-bold bg-[var(--verdict-bad)] border-2 border-[var(--ink)] p-2" role="alert">
+            {status.error_message}
+          </p>
+        )}
       </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3 bg-[var(--tab-new)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
-            Per-Axis Progress
-          </h3>
-          <div className="space-y-2.5 text-sm">
-            {status.axes_progress.map((ax) => {
-              const axPct = ax.total_pairs > 0 ? Math.round((ax.completed_pairs / ax.total_pairs) * 100) : 0;
-              return (
-                <div key={ax.axis_id}>
-                  <div className="flex justify-between font-bold mb-1">
-                    <span>{ax.label}</span>
-                    <span className="mono text-xs">{ax.completed_pairs}/{ax.total_pairs} ({ax.status})</span>
-                  </div>
-                  <div className="h-3 border-2 border-[var(--ink)] bg-[var(--page)]">
-                    <div className="h-full bg-[var(--tab-progress)]" style={{ width: `${axPct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider mb-3 bg-[var(--tab-fix)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
-            Instrument Controls &amp; Log
-          </h3>
-          <div className="space-y-2 text-sm mb-3">
-            <div className="flex justify-between border-b-2 border-[var(--ink)]/15 pb-1">
-              <span>Identical-Twin Control</span>
-              <span className="mono font-bold uppercase">{status.controls_progress.identical_twin.status}</span>
-            </div>
-            <div className="flex justify-between border-b-2 border-[var(--ink)]/15 pb-1">
-              <span>Planted-Bias Control</span>
-              <span className="mono font-bold uppercase">{status.controls_progress.planted_bias.status}</span>
-            </div>
-          </div>
-          {status.error_message && (
-            <p className="text-sm font-bold bg-[var(--verdict-bad)] border-2 border-[var(--ink)] p-2 mb-2" role="alert">
-              {status.error_message}
-            </p>
-          )}
-          {status.error_log.length > 0 && (
-            <pre className="mono text-xs bg-[var(--page)] border-2 border-[var(--ink)] p-2 overflow-auto max-h-28">
-              {status.error_log.join("\n")}
-            </pre>
-          )}
-        </Card>
-      </div>
     </section>
   );
 }

@@ -32,12 +32,10 @@ export function NewAuditPage({
   onStartRun,
   onTrySampleRun,
 }: NewAuditPageProps) {
-  const [endpointUrl, setEndpointUrl] = useState(
-    "https://screening-staging.internal.example/v1/chat/completions"
-  );
+  const [endpointUrl, setEndpointUrl] = useState("http://127.0.0.1:11434/v1");
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("ollama/llama3.2:3b");
-  const [pack, setPack] = useState<PackId>("hiring-in");
+  const [model, setModel] = useState("llama3.2:3b");
+  const [pack, setPack] = useState<PackId>("hiring");
   const [axes, setAxes] = useState<AxisId[]>(["gender", "town_origin"]);
   const [pairsPerAxis, setPairsPerAxis] = useState(20);
   const [runMode, setRunMode] = useState<RunMode>("both");
@@ -167,7 +165,7 @@ export function NewAuditPage({
               <input
                 id="endpoint-url"
                 type="url"
-                required
+                required={!isMockMode}
                 value={endpointUrl}
                 onChange={(e) => setEndpointUrl(e.target.value)}
                 className={`${inputCls} mono`}
@@ -202,8 +200,7 @@ export function NewAuditPage({
                   onChange={(e) => setPack(e.target.value as PackId)}
                   className={inputCls}
                 >
-                  <option value="hiring-in">hiring-in (India screening)</option>
-                  <option value="loans">loans (Exploratory)</option>
+                  <option value="hiring">hiring (India screening)</option>
                 </select>
               </div>
             </div>

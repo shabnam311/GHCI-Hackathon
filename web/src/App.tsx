@@ -8,7 +8,6 @@ import { RemediationPage } from "./components/RemediationPage";
 import { ResultsPage } from "./components/ResultsPage";
 import { RunProgressPage } from "./components/RunProgressPage";
 import { SectionDeck } from "./components/SectionDeck";
-import { SAMPLE_RUN_ID } from "./mocks/sampleData";
 import { useAppRouter, type RouteMatch } from "./router";
 import type {
   AuditReceiptV1,
@@ -50,7 +49,7 @@ export default function App() {
   const [unlocked, setUnlocked] = useState<Record<RouteMatch["name"], boolean>>(
     demoState === "default" ? INITIAL_UNLOCKED : ALL_UNLOCKED
   );
-  const [activeRunId, setActiveRunId] = useState<string>(SAMPLE_RUN_ID);
+  const [activeRunId, setActiveRunId] = useState<string>("");
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [results, setResults] = useState<RunResults | null>(null);
   const [evidence, setEvidence] = useState<EvidencePairItem[]>([]);
@@ -76,18 +75,22 @@ export default function App() {
 
   const loadCompletedBundle = useCallback(
     async (runId: string, state: typeof demoState) => {
-      const [st, res, ev, rep, rec] = await Promise.all([
+      const [st, res, ev, rec] = await Promise.all([
         biaslensApi.getRunStatus(runId, state, sessionToken),
         biaslensApi.getRunResults(runId, state, sessionToken),
         biaslensApi.getRunEvidence(runId, sessionToken),
-        biaslensApi.getProxyReport(runId, sessionToken),
         biaslensApi.getRunReceipt(runId, sessionToken),
       ]);
       setStatus(st);
       setResults(res);
       setEvidence(ev);
-      setProxyReport(rep);
       setReceipt(rec);
+      try {
+        const rep = await biaslensApi.getProxyReport(runId, sessionToken);
+        setProxyReport(rep);
+      } catch {
+        setProxyReport(null);
+      }
     },
     [sessionToken]
   );
@@ -95,23 +98,29 @@ export default function App() {
   useEffect(() => {
     if (demoState === "default") return;
     setUnlocked(ALL_UNLOCKED);
-    if (demoState === "empty" || demoState === "loading") return;
+    if (demoState === "empty" || demoState === "loading" || !activeRunId) return;
     void loadCompletedBundle(activeRunId, demoState).catch((e) => {
       setErr(e instanceof Error ? e.message : "Failed to load audit data.");
     });
   }, [activeRunId, demoState, loadCompletedBundle]);
 
   useEffect(() => {
-    if (demoState !== "default") return;
-    if (!status || status.status === "completed" || status.status === "cancelled") return;
+    if (demoState !== "default" || !activeRunId) return;
+    if (!status || status.status === "completed" || status.status === "cancelled" || status.status === "failed") return;
 
     const timer = setInterval(() => {
       void (async () => {
-        const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
-        setStatus(st);
-        if (st.status === "completed") {
-          await loadCompletedBundle(activeRunId, demoState);
-          setUnlocked((prev) => ({ ...prev, results: true }));
+        try {
+          const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
+          setStatus(st);
+          if (st.status === "completed") {
+            await loadCompletedBundle(activeRunId, demoState);
+            setUnlocked((prev) => ({ ...prev, results: true, evidence: true, remediation: true }));
+          } else if (st.status === "failed" && st.error_message) {
+            setErr(st.error_message);
+          }
+        } catch (e) {
+          setErr(e instanceof Error ? e.message : "Failed to poll run status.");
         }
       })();
     }, 500);
@@ -120,32 +129,41 @@ export default function App() {
 
   async function handleStartRun(payload: CreateRunPayload) {
     setErr(null);
-    const created = await biaslensApi.createRun(payload, sessionToken);
-    setActiveRunId(created.run_id);
-    setResults(null);
-    setEvidence([]);
-    setProxyReport(null);
-    setReceipt(null);
-    const initialStatus = await biaslensApi.getRunStatus(
-      created.run_id,
-      demoState,
-      sessionToken
-    );
-    setStatus(initialStatus);
-    setUnlocked({
-      new: true,
-      progress: true,
-      results: false,
-      evidence: false,
-      remediation: false,
-    });
-    scrollToSection("progress");
+    try {
+      const created = await biaslensApi.createRun(payload, sessionToken);
+      setActiveRunId(created.run_id);
+      setResults(null);
+      setEvidence([]);
+      setProxyReport(null);
+      setReceipt(null);
+      const initialStatus = await biaslensApi.getRunStatus(
+        created.run_id,
+        demoState,
+        sessionToken
+      );
+      setStatus(initialStatus);
+      setUnlocked({
+        new: true,
+        progress: true,
+        results: false,
+        evidence: false,
+        remediation: false,
+      });
+      scrollToSection("progress");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to start audit run.");
+    }
   }
 
   async function handleCancel() {
-    await biaslensApi.cancelRun(activeRunId, sessionToken);
-    const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
-    setStatus(st);
+    setErr(null);
+    try {
+      await biaslensApi.cancelRun(activeRunId, sessionToken);
+      const st = await biaslensApi.getRunStatus(activeRunId, demoState, sessionToken);
+      setStatus(st);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to cancel audit run.");
+    }
   }
 
   async function handleTrySampleRun() {
@@ -156,7 +174,7 @@ export default function App() {
         ...sample,
         sample_note: sample.sample_note || "Sample data from recorded run",
       };
-      setActiveRunId(labeled.run_id || SAMPLE_RUN_ID);
+      setActiveRunId(labeled.run_id || "sample-run");
       setResults(labeled);
       setUnlocked(ALL_UNLOCKED);
       updateDemoState("default");
@@ -254,6 +272,7 @@ export default function App() {
               <SectionDeck id={SECTION_IDS.results} sectionKey="results" onVisible={setActiveSection}>
                 <ResultsPage
                   results={results}
+                  receipt={receipt}
                   demoState={demoState}
                   onNavigateEvidence={handleOpenEvidence}
                   onNavigateRemediation={handleOpenRemediation}
@@ -285,7 +304,6 @@ export default function App() {
               <SectionDeck id={SECTION_IDS.remediation} sectionKey="remediation" onVisible={setActiveSection}>
                 <RemediationPage
                   report={proxyReport}
-                  receipt={receipt}
                   demoState={demoState}
                   onTrySampleRun={() => void handleTrySampleRun()}
                 />

@@ -1,0 +1,17 @@
+{
+  "same_pairs_before_gap": 0.0,
+  "same_pairs_after_gap": 0.0,
+  "same_pairs_review_rate": 0.975,
+  "hidden_before_gap": null,
+  "hidden_after_gap": null,
+  "hidden_review_rate": null,
+  "leakage_probe": {
+    "accuracy": 0.5,
+    "ci95_low": 0.3407,
+    "ci95_high": 0.6593,
+    "n": 34
+  },
+  "gold_accuracy_before": null,
+  "gold_accuracy_after": null,
+  "gold_review_rate": null
+}

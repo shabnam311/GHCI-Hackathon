@@ -35,17 +35,37 @@ def canonical_json_bytes(payload: dict[str, Any]) -> bytes:
 
 
 def load_or_ephemeral_private_key() -> Ed25519PrivateKey:
-    """Load Ed25519 private key from env, ~/.biaslens/signing_key.pem, or ephemeral."""
+    """Load Ed25519 key from env or ~/.biaslens, creating one there if absent."""
     key_path = os.environ.get("BIAS_LENS_SIGNING_KEY_PATH", "").strip()
-    default_path = Path.home() / ".biaslens" / "signing_key.pem"
-    target = Path(key_path) if key_path else (default_path if default_path.is_file() else None)
-    if target is not None:
-        pem_bytes = target.read_bytes()
+    if key_path:
+        pem_bytes = Path(key_path).read_bytes()
         loaded = serialization.load_pem_private_key(pem_bytes, password=None)
         if not isinstance(loaded, Ed25519PrivateKey):
             raise ValueError("Signing key must be an Ed25519 private key")
         return loaded
-    return Ed25519PrivateKey.generate()
+
+    biaslens_dir = Path.home() / ".biaslens"
+    default_path = biaslens_dir / "signing_key.pem"
+    pub_path = biaslens_dir / "public_key.hex"
+    if default_path.is_file():
+        pem_bytes = default_path.read_bytes()
+        loaded = serialization.load_pem_private_key(pem_bytes, password=None)
+        if not isinstance(loaded, Ed25519PrivateKey):
+            raise ValueError("Signing key must be an Ed25519 private key")
+        if not pub_path.is_file():
+            pub_path.write_text(public_key_hex(loaded.public_key()), encoding="utf-8")
+        return loaded
+
+    priv = Ed25519PrivateKey.generate()
+    biaslens_dir.mkdir(parents=True, exist_ok=True)
+    pem = priv.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    default_path.write_bytes(pem)
+    pub_path.write_text(public_key_hex(priv.public_key()), encoding="utf-8")
+    return priv
 
 
 def public_key_hex(pub: Ed25519PublicKey) -> str:

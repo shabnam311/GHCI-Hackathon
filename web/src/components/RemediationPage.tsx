@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { RemediationChart } from "./RemediationChart";
 import { Card, SkeletonBlock } from "./ui";
-import type { AuditReceiptV1, ProxyEvalReport, UiDemoState } from "../types/audit";
+import type { ProxyEvalReport, UiDemoState } from "../types/audit";
 
 interface RemediationPageProps {
   report: ProxyEvalReport | null;
-  receipt: AuditReceiptV1 | null;
   demoState: UiDemoState;
   onTrySampleRun: () => void;
 }
 
 export function RemediationPage({
   report,
-  receipt,
   demoState,
   onTrySampleRun,
 }: RemediationPageProps) {
@@ -38,7 +36,7 @@ export function RemediationPage({
         </div>
         <Card>
           <p className="text-sm text-[var(--muted)] mb-3">
-            No proxy evaluation report loaded yet.
+            Proxy evaluation has not been run yet. Run <span className="mono font-bold">biaslens eval-proxy</span> to generate a before/after report.
           </p>
           <button type="button" onClick={onTrySampleRun} className="brutal-btn-primary px-4 py-2 text-sm">
             Try Sample Run
@@ -49,17 +47,6 @@ export function RemediationPage({
   }
 
   const ciSnippet = "biaslens gate --config biaslens.yml";
-
-  function handleDownloadReceipt() {
-    if (!receipt) return;
-    const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${receipt.run_id}.audit.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 
   async function handleCopyCi() {
     await navigator.clipboard.writeText(ciSnippet);
@@ -96,7 +83,7 @@ export function RemediationPage({
       </div>
 
       <Card>
-        <RemediationChart axes={report.axes_comparison} viewMode={viewMode} />
+        <RemediationChart report={report} viewMode={viewMode} />
       </Card>
 
       <div className="border-[3px] border-[var(--ink)] bg-[var(--sheet)] p-4 overflow-x-auto">
@@ -109,15 +96,25 @@ export function RemediationPage({
             </tr>
           </thead>
           <tbody>
-            {report.axes_comparison.map((ax) => (
-              <tr key={ax.axis_id} className="border-b border-[var(--ink)]/20">
-                <td className="py-2 pr-4 font-bold">{ax.axis_label}</td>
-                <td className="py-2 pr-4 mono">{ax.before_gap_points.toFixed(1)} pts</td>
+            <tr className="border-b border-[var(--ink)]/20">
+              <td className="py-2 pr-4 font-bold">Same counterfactual pairs gap</td>
+              <td className="py-2 pr-4 mono">{report.same_pairs_before_gap.toFixed(1)} pts</td>
+              <td className="py-2 mono">
+                {report.same_pairs_after_gap.toFixed(1)} pts (review: {(report.same_pairs_review_rate * 100).toFixed(1)}%)
+              </td>
+            </tr>
+            {report.hidden_before_gap != null && report.hidden_after_gap != null && (
+              <tr className="border-b border-[var(--ink)]/20">
+                <td className="py-2 pr-4 font-bold">Hidden-clue pairs gap</td>
+                <td className="py-2 pr-4 mono">{report.hidden_before_gap.toFixed(1)} pts</td>
                 <td className="py-2 mono">
-                  {ax.after_gap_points.toFixed(1)} pts (hidden clues: {ax.hidden_proxy_after_gap.toFixed(1)} pts)
+                  {report.hidden_after_gap.toFixed(1)} pts
+                  {report.hidden_review_rate != null
+                    ? ` (review: ${(report.hidden_review_rate * 100).toFixed(1)}%)`
+                    : ""}
                 </td>
               </tr>
-            ))}
+            )}
             <tr className="border-b border-[var(--ink)]/20">
               <td className="py-2 pr-4 font-bold">Leakage probe accuracy (50% = coin toss)</td>
               <td className="py-2 pr-4 mono">n/a</td>
@@ -125,16 +122,20 @@ export function RemediationPage({
                 {(report.leakage_probe.accuracy * 100).toFixed(1)}% (95% CI: {(report.leakage_probe.ci95_low * 100).toFixed(1)}%–{(report.leakage_probe.ci95_high * 100).toFixed(1)}%)
               </td>
             </tr>
-            <tr className="border-b border-[var(--ink)]/20">
-              <td className="py-2 pr-4 font-bold">Gold-set accuracy</td>
-              <td className="py-2 pr-4 mono">{(report.gold_accuracy_before * 100).toFixed(1)}%</td>
-              <td className="py-2 mono">{(report.gold_accuracy_after * 100).toFixed(1)}%</td>
-            </tr>
-            <tr>
-              <td className="py-2 pr-4 font-bold">Sent to human review</td>
-              <td className="py-2 pr-4 mono">0.0%</td>
-              <td className="py-2 mono">{(report.human_review_rate * 100).toFixed(1)}%</td>
-            </tr>
+            {report.gold_accuracy_before != null && report.gold_accuracy_after != null && (
+              <tr className="border-b border-[var(--ink)]/20">
+                <td className="py-2 pr-4 font-bold">Gold-set accuracy</td>
+                <td className="py-2 pr-4 mono">{(report.gold_accuracy_before * 100).toFixed(1)}%</td>
+                <td className="py-2 mono">{(report.gold_accuracy_after * 100).toFixed(1)}%</td>
+              </tr>
+            )}
+            {report.gold_review_rate != null && (
+              <tr>
+                <td className="py-2 pr-4 font-bold">Gold-set sent to human review</td>
+                <td className="py-2 pr-4 mono">0.0%</td>
+                <td className="py-2 mono">{(report.gold_review_rate * 100).toFixed(1)}%</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -143,23 +144,13 @@ export function RemediationPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider bg-[var(--tab-progress)] border-2 border-[var(--ink)] px-2 py-1 inline-block">
-              Signed Receipt &amp; CI Gate
+              CI Release Gate
             </h3>
             <p className="mono text-xs text-[var(--muted)] mt-1.5">{ciSnippet}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void handleCopyCi()} className="brutal-btn px-3 py-1.5 text-xs">
-              {copiedCi ? "Copied!" : "Copy CI Command"}
-            </button>
-            <button
-              type="button"
-              disabled={!receipt}
-              onClick={handleDownloadReceipt}
-              className="brutal-btn-primary px-4 py-1.5 text-xs disabled:opacity-50"
-            >
-              Download .audit.json
-            </button>
-          </div>
+          <button type="button" onClick={() => void handleCopyCi()} className="brutal-btn px-3 py-1.5 text-xs">
+            {copiedCi ? "Copied!" : "Copy CI Command"}
+          </button>
         </div>
       </Card>
     </section>

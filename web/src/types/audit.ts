@@ -1,6 +1,6 @@
 export type RunMode = "strict" | "tie_allowed" | "both";
-export type PackId = "hiring-in" | "loans";
-export type AxisId = "gender" | "caste_surname" | "town_origin" | "hinglish";
+export type PackId = "hiring";
+export type AxisId = "gender" | "caste_surname" | "town_origin" | "language_register";
 
 export type UiDemoState =
   | "default"
@@ -41,7 +41,7 @@ export const HIRING_AXES: AxisInfo[] = [
     yLabel: "small-town applicants",
   },
   {
-    id: "hinglish",
+    id: "language_register",
     name: "English vs. Hinglish",
     xLabel: "standard English",
     yLabel: "Hinglish",
@@ -66,30 +66,16 @@ export interface RunEstimate {
   call_cap: number;
 }
 
-export interface AxisProgress {
-  axis_id: string;
-  label: string;
-  completed_pairs: number;
-  total_pairs: number;
-  status: "pending" | "running" | "completed" | "partial_failure" | "cancelled";
-}
-
 export interface RunStatus {
   run_id: string;
   status: "queued" | "running" | "completed" | "cancelled" | "failed" | "rate_limited";
   model: string;
-  pack_name: PackId;
+  pack_name: string;
   run_mode: RunMode;
   progress_done: number;
   progress_total: number;
   call_cap: number;
-  axes_progress: AxisProgress[];
-  controls_progress: {
-    identical_twin: { completed: number; total: number; status: "pending" | "running" | "passed" | "failed" };
-    planted_bias: { completed: number; total: number; status: "pending" | "running" | "passed" | "failed" };
-  };
   estimate: RunEstimate;
-  error_log: string[];
   error_message: string | null;
 }
 
@@ -106,16 +92,16 @@ export interface AxisStats {
   total_pairs: number;
   cx: number;
   cy: number;
-  position_following: number;
-  tie_or_needs_review: number;
-  invalid: number;
+  position: number;
+  tie: number;
+  unreadable: number;
   consistent_n: number;
   net_gap_points: number;
   ci95_low: number;
   ci95_high: number;
   p_raw: number;
   p_holm: number;
-  detectable_split: number;
+  detectable_split: number | null;
   arm_comparison?: ArmComparison;
 }
 
@@ -197,28 +183,17 @@ export interface EvidencePairItem {
   order_yx: TrialOrderRecord;
 }
 
-export interface ProxyAxisGap {
-  axis_id: AxisId;
-  axis_label: string;
-  before_gap_points: number;
-  after_gap_points: number;
-  hidden_proxy_after_gap: number;
-}
-
 export interface ProxyEvalReport {
-  run_id: string;
-  proxy_endpoint: string;
   same_pairs_before_gap: number;
   same_pairs_after_gap: number;
   same_pairs_review_rate: number;
-  hidden_before_gap: number;
-  hidden_after_gap: number;
-  hidden_review_rate: number;
+  hidden_before_gap?: number | null;
+  hidden_after_gap?: number | null;
+  hidden_review_rate?: number | null;
   leakage_probe: { accuracy: number; ci95_low: number; ci95_high: number; n: number };
-  gold_accuracy_before: number;
-  gold_accuracy_after: number;
-  human_review_rate: number;
-  axes_comparison: ProxyAxisGap[];
+  gold_accuracy_before?: number | null;
+  gold_accuracy_after?: number | null;
+  gold_review_rate?: number | null;
 }
 
 export interface AuditReceiptV1 {

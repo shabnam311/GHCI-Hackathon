@@ -59,8 +59,29 @@ export const liveApi = {
     return apiFetch(`/api/runs/${encodeURIComponent(runId)}/evidence`, token);
   },
 
-  getProxyReport(runId: string, token = ""): Promise<ProxyEvalReport> {
-    return apiFetch(`/api/runs/${encodeURIComponent(runId)}/remediation`, token);
+  async getProxyReport(runId: string, token = ""): Promise<ProxyEvalReport | null> {
+    const headers = new Headers();
+    headers.set("Content-Type", "application/json");
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const resp = await fetch(`${API_BASE}/api/runs/${encodeURIComponent(runId)}/remediation`, {
+      headers,
+    });
+    if (resp.status === 404) {
+      return null;
+    }
+    if (!resp.ok) {
+      let msg = `Request failed (${resp.status})`;
+      try {
+        const data = (await resp.json()) as { detail?: string };
+        if (data.detail) msg = data.detail;
+      } catch {
+        // keep status message
+      }
+      throw new Error(msg);
+    }
+    return (await resp.json()) as ProxyEvalReport;
   },
 
   getRunReceipt(runId: string, token = ""): Promise<AuditReceiptV1> {

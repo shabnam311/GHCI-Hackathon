@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+import time
 from urllib.parse import urlparse
 
 import httpx
@@ -93,20 +94,38 @@ class CheckedOpenAITransport:
             "messages": messages,
             "temperature": temperature,
             "seed": seed,
+            "response_format": {"type": "json_object"},
         }
+        max_429_retries = 3
         try:
             with httpx.Client(follow_redirects=False, timeout=timeout_s) as client:
-                req = client.build_request("POST", target_url, headers=headers, json=payload)
-                if self.scheme == "https":
-                    req.extensions["sni_hostname"] = self.hostname
-                resp = client.send(req)
-                resp.raise_for_status()
-                data = resp.json()
+                data: dict[str, object] | None = None
+                for attempt in range(max_429_retries + 1):
+                    req = client.build_request("POST", target_url, headers=headers, json=payload)
+                    if self.scheme == "https":
+                        req.extensions["sni_hostname"] = self.hostname
+                    resp = client.send(req)
+                    if resp.status_code == 429 and attempt < max_429_retries:
+                        raw_after = resp.headers.get("Retry-After", "").strip()
+                        try:
+                            wait_s = min(30.0, max(0.5, float(raw_after)))
+                        except ValueError:
+                            wait_s = float(2**attempt)
+                        time.sleep(wait_s)
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    break
+                assert data is not None
         except Exception as exc:
             raise RuntimeError(redact_secret(str(exc), api_key)) from None
 
-        content = data["choices"][0]["message"]["content"] or ""
+        choices = data["choices"]
+        assert isinstance(choices, list)
+        content = choices[0]["message"]["content"] or ""
         usage = data.get("usage", {})
+        if not isinstance(usage, dict):
+            usage = {}
         return ModelCallResult(
             raw_response=str(content),
             prompt_tokens=int(usage.get("prompt_tokens", 0) or 0),

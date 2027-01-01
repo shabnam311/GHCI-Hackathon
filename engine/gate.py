@@ -94,7 +94,7 @@ def run_gate(config_path: Path, mock_bias_override: float | None = None) -> int:
             run_id="ci-gate",
             pack=pack,
             client=client,
-            provider=cfg.mode,
+            provider=f"mock:bias={cfg.mock_bias_x}" if cfg.mode == "mock" else cfg.mode,
             model=cfg.model,
             axis_ids=cfg.axes,
             pairs_per_axis=cfg.pairs_per_axis,

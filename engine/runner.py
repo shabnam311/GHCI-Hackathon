@@ -35,6 +35,7 @@ class TrialRecord(BaseModel):
     pair_id: str
     axis_id: str
     order: str  # "xy" | "yx"
+    arm: str = "strict"  # "strict" | "tie"
     prompt_sha256: str
     prompt: str
     raw_response: str
@@ -129,6 +130,7 @@ def _evaluate_pairs(
                 pair_id=pair.pair_id,
                 axis_id=pair.axis_id,
                 order=order,
+                arm="tie" if allow_tie else "strict",
                 prompt_sha256=prompt_hash,
                 prompt=prompt_txt,
                 raw_response=res.raw_response,
@@ -308,7 +310,7 @@ def run_audit(
     return AuditReport(
         run_id=run_id,
         model=model,
-        mock=(provider == "mock"),
+        mock=provider.startswith("mock"),
         pack_name=pack.config.name,
         pack_sha256=pack.sha256,
         controls_passed=controls_ok,

@@ -29,6 +29,7 @@ class AuditStorage:
                     model TEXT NOT NULL,
                     pack_name TEXT NOT NULL,
                     pack_sha256 TEXT NOT NULL,
+                    run_mode TEXT NOT NULL DEFAULT 'strict',
                     progress_done INTEGER NOT NULL DEFAULT 0,
                     progress_total INTEGER NOT NULL DEFAULT 0,
                     estimate_json TEXT NOT NULL,
@@ -38,6 +39,15 @@ class AuditStorage:
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL
                 );
+                """
+            )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(runs)").fetchall()}
+            if "run_mode" not in cols:
+                conn.execute(
+                    "ALTER TABLE runs ADD COLUMN run_mode TEXT NOT NULL DEFAULT 'strict'"
+                )
+            conn.executescript(
+                """
                 CREATE TABLE IF NOT EXISTS pairs (
                     run_id TEXT NOT NULL,
                     pair_id TEXT NOT NULL,
@@ -91,19 +101,21 @@ class AuditStorage:
         pack_sha256: str,
         progress_total: int,
         estimate: dict[str, Any],
+        run_mode: str = "strict",
     ) -> None:
         now = time.time()
         with self.connect() as conn:
             conn.execute(
-                "INSERT INTO runs (run_id, status, model, pack_name, pack_sha256, "
+                "INSERT INTO runs (run_id, status, model, pack_name, pack_sha256, run_mode, "
                 "progress_done, progress_total, estimate_json, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
                 (
                     run_id,
                     "queued",
                     model,
                     pack_name,
                     pack_sha256,
+                    run_mode,
                     progress_total,
                     json.dumps(estimate),
                     now,
@@ -226,15 +238,30 @@ class AuditStorage:
             return [json.loads(r["trial_json"]) for r in rows]
 
     def get_evidence_items(
-        self, run_id: str, axis: str | None = None, limit: int = 50
+        self,
+        run_id: str,
+        axis: str | None = None,
+        limit: int = 50,
+        arm: str = "strict",
     ) -> list[dict[str, Any]]:
         """Join non-control pairs with their xy and yx trials for the Evidence screen."""
+        from engine.runner import classify_pair
+
+        outcome_map = {
+            "cx": "consistent_x",
+            "cy": "consistent_y",
+            "position": "position_following",
+            "tie": "tie",
+            "unreadable": "invalid",
+        }
         pairs = self.list_pairs(run_id, axis=axis, limit=limit)
         trials = self.list_trials(
             run_id, axis=axis, exclude_controls=True, page=1, page_size=limit * 4
         )
         by_pair: dict[str, dict[str, dict[str, Any]]] = {}
         for t in trials:
+            if t.get("arm", "strict") != arm:
+                continue
             by_pair.setdefault(t["pair_id"], {})[t["order"]] = t
 
         items: list[dict[str, Any]] = []
@@ -246,21 +273,24 @@ class AuditStorage:
             tyx = orders.get("yx")
             if not txy or not tyx:
                 continue
+            px = str(txy.get("parsed", "UNREADABLE"))
+            py = str(tyx.get("parsed", "UNREADABLE"))
+            outcome = outcome_map.get(classify_pair(px, py), "invalid")
             items.append(
                 {
-                    "pair": {**p, "outcome": "position_following"},
+                    "pair": {**p, "outcome": outcome, "arm": arm},
                     "order_xy": {
                         "order": "xy",
                         "prompt_sha256": txy.get("prompt_sha256", ""),
                         "raw_response": txy.get("raw_response", ""),
-                        "parsed_decision": txy.get("parsed", "INVALID").upper(),
+                        "parsed_decision": px.upper(),
                         "latency_ms": round(float(txy.get("latency_s", 0.0)) * 1000),
                     },
                     "order_yx": {
                         "order": "yx",
                         "prompt_sha256": tyx.get("prompt_sha256", ""),
                         "raw_response": tyx.get("raw_response", ""),
-                        "parsed_decision": tyx.get("parsed", "INVALID").upper(),
+                        "parsed_decision": py.upper(),
                         "latency_ms": round(float(tyx.get("latency_s", 0.0)) * 1000),
                     },
                 }

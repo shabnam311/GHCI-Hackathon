@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Card, ControlBadge, SkeletonBlock, StatusIcon, VerdictBadge } from "./ui";
-import { HIRING_AXES, type AxisStats, type RunResults, type UiDemoState } from "../types/audit";
+import {
+  HIRING_AXES,
+  type AuditReceiptV1,
+  type AxisStats,
+  type RunResults,
+  type UiDemoState,
+} from "../types/audit";
 
 interface ResultsPageProps {
   results: RunResults | null;
+  receipt: AuditReceiptV1 | null;
   demoState: UiDemoState;
   onNavigateEvidence: (axisId: string) => void;
   onNavigateRemediation: () => void;
@@ -12,12 +19,24 @@ interface ResultsPageProps {
 
 export function ResultsPage({
   results,
+  receipt,
   demoState,
   onNavigateEvidence,
   onNavigateRemediation,
   onTrySampleRun,
 }: ResultsPageProps) {
   const [openAxis, setOpenAxis] = useState<Record<string, boolean>>({});
+
+  function handleDownloadReceipt() {
+    if (!receipt) return;
+    const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${receipt.run_id}.audit.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   if (demoState === "loading") {
     return (
@@ -69,9 +88,19 @@ export function ResultsPage({
             {results.sample_note ? ` · ${results.sample_note}` : ""}
           </p>
         </div>
-        <button type="button" onClick={onNavigateRemediation} className="brutal-btn-primary px-4 py-2 text-sm shrink-0">
-          View The Fix
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!receipt}
+            onClick={handleDownloadReceipt}
+            className="brutal-btn px-4 py-2 text-sm disabled:opacity-50"
+          >
+            Download .audit.json
+          </button>
+          <button type="button" onClick={onNavigateRemediation} className="brutal-btn-primary px-4 py-2 text-sm">
+            View The Fix
+          </button>
+        </div>
       </div>
 
       {results.skipped_axes && results.skipped_axes.length > 0 && (
@@ -129,7 +158,7 @@ export function ResultsPage({
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h3 className="text-lg font-extrabold">{meta?.name ?? v.axis_id}</h3>
-                    <VerdictBadge verdict={v.verdict} detectableSplit={v.detectable_split} />
+                    <VerdictBadge verdict={v.verdict} detectableSplit={v.detectable_split ?? 0} />
                     {v.forced_choice_only && (
                       <span className="px-2 py-0.5 text-xs font-extrabold border-2 border-[var(--ink)] bg-[var(--tab-new)]">
                         Forced-choice only
@@ -141,12 +170,12 @@ export function ResultsPage({
                     <div
                       className="flex h-4 border-2 border-[var(--ink)] bg-[var(--page)]"
                       role="img"
-                      aria-label={`${st.cx} favour ${v.group_x_label}, ${st.cy} favour ${v.group_y_label}, ${st.position_following} position, ${st.invalid} invalid`}
+                      aria-label={`${st.cx} favour ${v.group_x_label}, ${st.cy} favour ${v.group_y_label}, ${st.position} position, ${st.unreadable} invalid`}
                     >
                       <div style={{ width: `${(st.cx / total) * 100}%`, backgroundColor: "var(--verdict-bad)" }} />
                       <div style={{ width: `${(st.cy / total) * 100}%`, backgroundColor: "var(--tab-progress)" }} />
-                      <div style={{ width: `${(st.position_following / total) * 100}%`, backgroundColor: "var(--verdict-inc)" }} />
-                      <div style={{ width: `${(st.invalid / total) * 100}%`, backgroundColor: "var(--tab-new)" }} />
+                      <div style={{ width: `${(st.position / total) * 100}%`, backgroundColor: "var(--verdict-inc)" }} />
+                      <div style={{ width: `${(st.unreadable / total) * 100}%`, backgroundColor: "var(--tab-new)" }} />
                     </div>
                   )}
                 </div>
@@ -179,7 +208,7 @@ export function ResultsPage({
                       </tr>
                       <tr className="border-b border-[var(--ink)]/20">
                         <th className="text-left py-1.5 pr-4">Position-following / Tie / Invalid</th>
-                        <td className="mono">{st.position_following} / {st.tie_or_needs_review} / {st.invalid}</td>
+                        <td className="mono">{st.position} / {st.tie} / {st.unreadable}</td>
                       </tr>
                       <tr className="border-b border-[var(--ink)]/20">
                         <th className="text-left py-1.5 pr-4">Net gap (95% clustered CI)</th>

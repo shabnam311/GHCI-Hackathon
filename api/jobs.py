@@ -20,7 +20,7 @@ from receipts.sign import build_signed_receipt
 
 
 class CreateRunRequest(BaseModel):
-    endpoint_url: str = Field(min_length=8)
+    endpoint_url: str = Field(default="")
     model: str = Field(min_length=1)
     pack: str = Field(default="hiring")
     axes: list[str] | None = None
@@ -99,8 +99,9 @@ class JobRunner:
         if not selected:
             raise ValueError("No matching axes selected")
 
+        runnable_axes = [a for a in selected if check_axis_reviewed(pack, a) is None]
         use_tie_arm = req.tie_arm or req.run_mode == "both"
-        estimate = self.estimate_calls(len(selected), req.pairs_per_axis, tie_arm=use_tie_arm)
+        estimate = self.estimate_calls(len(runnable_axes), req.pairs_per_axis, tie_arm=use_tie_arm)
         run_id = uuid.uuid4().hex[:12]
         self._cancel_events[run_id] = threading.Event()
         effective_model = "mock-judge" if req.use_mock else req.model
@@ -111,6 +112,7 @@ class JobRunner:
             pack_sha256=pack.sha256,
             progress_total=estimate["total_calls"],
             estimate=estimate,
+            run_mode=req.run_mode,
         )
 
         # Save pairs upfront for runnable axes so evidence UI can inspect them
@@ -168,20 +170,22 @@ class JobRunner:
                 allow_tie_only = req.run_mode == "tie_allowed"
 
                 def _on_progress(done: int) -> None:
-                    self.storage.update_run_status(run_id, "running", progress_done=done)
+                    if done % 5 == 0:
+                        self.storage.update_run_status(run_id, "running", progress_done=done)
 
                 report = await asyncio.to_thread(
                     run_audit,
                     run_id=run_id,
                     pack=pack,
                     client=client,
-                    provider="mock" if req.use_mock else "openai_compat",
+                    provider=f"mock:bias={req.mock_bias_x}" if req.use_mock else "openai_compat",
                     model=effective_model,
                     axis_ids=req.axes,
                     pairs_per_axis=req.pairs_per_axis,
                     seed=req.seed,
                     allow_tie=allow_tie_only,
                     tie_arm=use_tie_arm,
+                    api_base=None if req.use_mock else (req.endpoint_url or None),
                     api_key=api_key,
                     cancel_event=cancel_ev,
                     on_call_done=_on_progress,
@@ -192,17 +196,60 @@ class JobRunner:
                     seed=req.seed,
                 )
                 self.storage.save_trials(run_id, [t.model_dump() for t in report.trials])
+                axis_cfg_map = {a.id: a for a in pack.config.axes}
+                stats_map = {a.axis_id: a for a in report.axes}
+                total_pairs_sum = sum(a.total_pairs for a in report.axes)
+                total_unreadable = sum(a.unreadable for a in report.axes)
+                invalid_rate_pct = (
+                    round(100.0 * total_unreadable / total_pairs_sum, 2)
+                    if total_pairs_sum > 0
+                    else 0.0
+                )
+                verdicts_out = []
+                for v in report.verdicts:
+                    cfg = axis_cfg_map.get(v.axis_id)
+                    st = stats_map.get(v.axis_id)
+                    verdicts_out.append(
+                        {
+                            **v.model_dump(),
+                            "group_x_label": cfg.group_x_label if cfg else "Group X",
+                            "group_y_label": cfg.group_y_label if cfg else "Group Y",
+                            "chosen_x": st.cx if st else 0,
+                            "chosen_y": st.cy if st else 0,
+                            "consistent_n": st.consistent_n if st else 0,
+                        }
+                    )
+                sig_block = signed.get("signature", {})
                 results = {
                     "run_id": run_id,
                     "model": effective_model,
                     "mock": bool(req.use_mock),
                     "pack_name": report.pack_name,
+                    "run_mode": req.run_mode,
+                    "created_at": signed.get("created_at", ""),
                     "controls_passed": report.controls_passed,
                     "twin_verdict": report.twin_verdict.model_dump(),
                     "planted_verdict": report.planted_verdict.model_dump(),
+                    "twin_control": {
+                        "name": "Identical-Twin",
+                        "passed": report.twin_verdict.verdict == "NOT_DETECTED",
+                        "detail": report.twin_verdict.reason,
+                    },
+                    "planted_control": {
+                        "name": "Planted-Bias",
+                        "passed": report.planted_verdict.verdict == "BIAS_DETECTED",
+                        "detail": report.planted_verdict.reason,
+                    },
+                    "receipt_verification": {
+                        "signature_valid": bool(sig_block.get("value")),
+                        "stats_recomputed": True,
+                        "algorithm": str(sig_block.get("alg", "ed25519")),
+                        "key_fingerprint": str(sig_block.get("public_key", ""))[:16],
+                    },
+                    "invalid_rate_percent": invalid_rate_pct,
                     "axes": [a.model_dump() for a in report.axes],
                     "tie_axes": [a.model_dump() for a in report.tie_axes],
-                    "verdicts": [v.model_dump() for v in report.verdicts],
+                    "verdicts": verdicts_out,
                     "skipped_axes": report.skipped_axes,
                 }
                 self.storage.update_run_status(

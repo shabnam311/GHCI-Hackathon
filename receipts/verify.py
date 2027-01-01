@@ -44,7 +44,13 @@ def _resolve_key(
     eff_path = trusted_key_path
     if eff_path == _UNSET:
         env_pub = os.environ.get("BIAS_LENS_TRUSTED_PUBLIC_KEY_PATH", "").strip()
-        eff_path = Path(env_pub) if env_pub else DEFAULT_TRUSTED_KEY_PATH
+        home_pub = Path.home() / ".biaslens" / "public_key.hex"
+        if env_pub:
+            eff_path = Path(env_pub)
+        elif home_pub.is_file():
+            eff_path = home_pub
+        else:
+            eff_path = DEFAULT_TRUSTED_KEY_PATH
     if eff_path is not None and eff_path.is_file():
         return _parse_public_key(eff_path.read_text(encoding="utf-8")), True
     embedded = str(receipt.get("signature", {}).get("public_key", ""))

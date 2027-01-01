@@ -117,14 +117,17 @@ def get_run_status(run_id: str) -> dict[str, Any]:
     row = storage.get_run(run_id)
     if not row:
         raise HTTPException(status_code=404, detail="Run not found.")
+    estimate = json.loads(row["estimate_json"])
     return {
         "run_id": row["run_id"],
         "status": row["status"],
         "model": row["model"],
         "pack_name": row["pack_name"],
+        "run_mode": row.get("run_mode", "strict"),
         "progress_done": row["progress_done"],
         "progress_total": row["progress_total"],
-        "estimate": json.loads(row["estimate_json"]),
+        "call_cap": estimate.get("total_calls", row["progress_total"]),
+        "estimate": estimate,
         "error_message": row["error_message"],
     }
 
@@ -166,11 +169,12 @@ def get_run_trials(
 def get_run_evidence(
     run_id: str,
     axis: str | None = Query(default=None),
+    arm: str = Query(default="strict"),
 ) -> list[dict[str, Any]]:
     row = storage.get_run(run_id)
     if not row:
         raise HTTPException(status_code=404, detail="Run not found.")
-    return storage.get_evidence_items(run_id, axis=axis, limit=50)
+    return storage.get_evidence_items(run_id, axis=axis, limit=50, arm=arm)
 
 
 @app.get("/api/runs/{run_id}/remediation", dependencies=[Depends(require_session_token)])

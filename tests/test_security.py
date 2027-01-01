@@ -133,3 +133,63 @@ def test_canary_api_key_never_stored_in_db_or_errors(tmp_path: Path) -> None:
             headers={"Authorization": "Bearer test-session-token-123"},
         )
         assert canary not in rec.text
+
+
+def test_checked_openai_transport_json_format_and_429_retry(monkeypatch) -> None:
+    import json
+
+    import httpx
+
+    from api.security import CheckedOpenAITransport
+
+    seen_payloads: list[dict[str, object]] = []
+    calls = 0
+
+    class FakeResponse:
+        def __init__(self, status_code: int, body: dict[str, object], headers=None) -> None:
+            self.status_code = status_code
+            self._body = body
+            self.headers = headers or {}
+
+        def raise_for_status(self) -> None:
+            if self.status_code >= 400:
+                raise httpx.HTTPStatusError("err", request=None, response=None)  # type: ignore[arg-type]
+
+        def json(self) -> dict[str, object]:
+            return self._body
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+        def build_request(self, method: str, url: str, headers=None, json=None):
+            seen_payloads.append(json)
+            return httpx.Request(method, url)
+
+        def send(self, req):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return FakeResponse(429, {}, headers={"Retry-After": "0.5"})
+            return FakeResponse(
+                200,
+                {
+                    "choices": [{"message": {"content": '{"choice":"A"}'}}],
+                    "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+                },
+            )
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+    monkeypatch.setattr("api.security.time.sleep", lambda _s: None)
+    tr = CheckedOpenAITransport("http://127.0.0.1:11434/v1", allow_local_ollama=True)
+    res = tr.complete("llama3.2:3b", [{"role": "user", "content": "hi"}], 0.0, 42, 10.0)
+    assert calls == 2
+    assert seen_payloads[0]["response_format"] == {"type": "json_object"}
+    assert res.raw_response == '{"choice":"A"}'
+    assert json.loads(res.raw_response)["choice"] == "A"
