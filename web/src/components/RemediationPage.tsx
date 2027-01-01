@@ -1,16 +1,23 @@
 import { useState } from "react";
 import { RemediationChart } from "./RemediationChart";
-import { Card, SkeletonBlock } from "./ui";
-import type { ProxyEvalReport, UiDemoState } from "../types/audit";
+import { Card, SkeletonBlock, StatusIcon } from "./ui";
+import {
+  axisLabel,
+  normalizeModelName,
+  type ProxyEvalReport,
+  type UiDemoState,
+} from "../types/audit";
 
 interface RemediationPageProps {
   report: ProxyEvalReport | null;
+  runModel: string;
   demoState: UiDemoState;
   onTrySampleRun: () => void;
 }
 
 export function RemediationPage({
   report,
+  runModel,
   demoState,
   onTrySampleRun,
 }: RemediationPageProps) {
@@ -41,6 +48,30 @@ export function RemediationPage({
           <button type="button" onClick={onTrySampleRun} className="brutal-btn-primary px-4 py-2 text-sm">
             Try Sample Run
           </button>
+        </Card>
+      </section>
+    );
+  }
+
+  const scorerMatches =
+    !runModel ||
+    !report.scorer_model ||
+    normalizeModelName(report.scorer_model) === normalizeModelName(runModel);
+
+  if (!scorerMatches) {
+    return (
+      <section aria-labelledby="rem-h1" className="space-y-4">
+        <div className="brutal-header-band p-4" style={{ backgroundColor: "var(--tab-fix)" }}>
+          <h2 id="rem-h1" className="section-title">The Fix: Does the Proxy Hold Up?</h2>
+        </div>
+        <Card>
+          <p className="text-sm font-bold">
+            No proxy report for this model (<span className="mono">{runModel}</span>).
+          </p>
+          <p className="text-xs text-[var(--muted)] mt-1">
+            The latest proxy report in <span className="mono">eval/results/proxy_report.json</span> was scored with{" "}
+            <span className="mono">{report.scorer_model}</span>.
+          </p>
         </Card>
       </section>
     );
@@ -82,7 +113,38 @@ export function RemediationPage({
         </div>
       </div>
 
+      <Card className="bg-[var(--tab-new)]">
+        <div className="flex items-start gap-2 text-sm font-bold">
+          <StatusIcon kind="warn" />
+          <span>
+            Experimental: when review rate is 100%, the proxy made no decisions, so a 0.0 gap is not an improvement.
+          </span>
+        </div>
+      </Card>
+
       <Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs mono mb-4 pb-3 border-b-2 border-[var(--ink)]/20">
+          <div>
+            <span className="font-extrabold">Normaliser:</span> {report.normaliser_model || "—"}
+          </div>
+          <div>
+            <span className="font-extrabold">Scorer:</span> {report.scorer_model || "—"}
+          </div>
+          <div>
+            <span className="font-extrabold">Leakage probe:</span> {report.probe_model || "—"}
+          </div>
+          <div>
+            <span className="font-extrabold">Axis:</span>{" "}
+            {report.axis_id ? axisLabel(report.axis_id) : "—"}
+          </div>
+          <div>
+            <span className="font-extrabold">Pairs:</span> {report.pairs_count ?? "—"}
+          </div>
+          <div>
+            <span className="font-extrabold">Date:</span>{" "}
+            {report.created_at ? report.created_at.slice(0, 10) : "—"}
+          </div>
+        </div>
         <RemediationChart report={report} viewMode={viewMode} />
       </Card>
 

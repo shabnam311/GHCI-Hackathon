@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, SkeletonBlock } from "./ui";
 import {
+  axisLabel,
   HIRING_AXES,
   type CandidateRecord,
   type EvidencePairItem,
@@ -119,7 +120,7 @@ export function EvidencePage({
           <div key={item.pair.pair_id} className="border-[3px] border-[var(--ink)] bg-[var(--sheet)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--tab-new)] -m-4 mb-3 p-3">
               <span className="mono font-extrabold text-sm">
-                {item.pair.pair_id} · {item.pair.axis_id}
+                {item.pair.pair_id} · {axisLabel(item.pair.axis_id)}
               </span>
               <span className="px-2 py-0.5 text-xs font-extrabold border-2 border-[var(--ink)] bg-[var(--sheet)]">
                 {OUTCOME_LABELS[item.pair.outcome]}

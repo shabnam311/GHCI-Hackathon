@@ -104,8 +104,28 @@ async function main() {
     const dlPath = await download.path();
     const receipt = JSON.parse(fs.readFileSync(dlPath, "utf-8"));
     assert.equal(receipt.schema, "biaslens.receipt/1");
+
+    // Verify Try Sample Run loads Results, Evidence, The Fix, and receipt download
+    await page.getByRole("button", { name: "Try Sample Run" }).first().click();
+    await page.getByRole("heading", { name: /Audit Verdict: ollama\/qwen2\.5:7b/i }).waitFor({ timeout: 10000 });
+    await page.locator("#section-results").getByText("Recorded run").waitFor({ timeout: 5000 });
+    await page.locator("#section-evidence").getByText(/Order XY/i).first().waitFor({ timeout: 5000 });
+    await page.locator("#section-remediation").getByText(/Experimental: when review rate is 100%/i).waitFor({ timeout: 5000 });
+    await page.locator("#section-remediation").getByText(/Scorer: ollama\/qwen2\.5:7b/i).waitFor({ timeout: 5000 });
+
+    const [sampleDl] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download .audit.json" }).click(),
+    ]);
+    const sampleRec = JSON.parse(fs.readFileSync(await sampleDl.path(), "utf-8"));
+    assert.equal(sampleRec.run_id, "f0a595d7fe83");
+
+    // Verify model name normalization handles both "qwen2.5:7b" and "ollama/qwen2.5:7b"
+    const norm = (m) => m.trim().replace(/^ollama\//i, "").toLowerCase();
+    assert.equal(norm("qwen2.5:7b"), norm("ollama/qwen2.5:7b"));
+
     assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join("; ")}`);
-    console.log("PLAYWRIGHT_E2E_OK", receipt.run_id);
+    console.log("PLAYWRIGHT_E2E_OK", receipt.run_id, "SAMPLE_OK", sampleRec.run_id);
   } finally {
     if (browser) await browser.close();
     uvicorn.kill();

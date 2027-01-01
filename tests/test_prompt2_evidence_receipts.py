@@ -158,6 +158,18 @@ def test_sample_endpoint_returns_complete_bundle() -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["results"]["run_id"] == "f0a595d7fe83"
+    assert isinstance(data["results"]["model"], str)
     assert len(data["evidence"]) == 20
     assert data["receipt"]["schema"] == "biaslens.receipt/1"
     assert data["proxy_report"]["scorer_model"] == "ollama/qwen2.5:7b"
+
+    pack_resp = client.get(
+        "/api/packs/hiring",
+        headers={"Authorization": "Bearer test-session-token-123"},
+    )
+    assert pack_resp.status_code == 200
+    axes_by_id = {a["id"]: a for a in pack_resp.json()["axes"]}
+    assert axes_by_id["gender"]["reviewed"] is True
+    assert axes_by_id["town_origin"]["reviewed"] is True
+    assert axes_by_id["caste_surname"]["reviewed"] is False
+    assert axes_by_id["language_register"]["reviewed"] is False

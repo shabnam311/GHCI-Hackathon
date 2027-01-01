@@ -309,6 +309,7 @@ export default function App() {
               <SectionDeck id={SECTION_IDS.remediation} sectionKey="remediation" onVisible={setActiveSection}>
                 <RemediationPage
                   report={proxyReport}
+                  runModel={results?.model ?? ""}
                   demoState={demoState}
                   onTrySampleRun={() => void handleTrySampleRun()}
                 />

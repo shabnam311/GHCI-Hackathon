@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card, ControlBadge, SkeletonBlock, StatusIcon, VerdictBadge } from "./ui";
 import {
+  axisLabel,
   HIRING_AXES,
   type AuditReceiptV1,
   type AxisStats,
@@ -117,7 +118,7 @@ export function ResultsPage({
           <ul className="space-y-1 text-sm">
             {results.skipped_axes.map((item) => (
               <li key={item.axis_id}>
-                <strong className="mono">{item.axis_id}</strong>: {item.reason}
+                <strong>{axisLabel(item.axis_id)}</strong>: {item.reason}
               </li>
             ))}
           </ul>
@@ -171,7 +172,16 @@ export function ResultsPage({
                       </span>
                     )}
                   </div>
-                  <p className="text-sm">{v.reason}</p>
+                  <p className="text-sm">
+                    {v.verdict === "INCONCLUSIVE" && !results.planted_control.passed
+                      ? "This model did not follow a planted instruction, so it can't be assessed. Try another model."
+                      : v.verdict === "INCONCLUSIVE" &&
+                          results.controls_passed &&
+                          st &&
+                          st.position === st.total_pairs
+                        ? "The model's choice followed the order in every pair."
+                        : v.reason}
+                  </p>
                   {st && (
                     <div
                       className="flex h-4 border-2 border-[var(--ink)] bg-[var(--page)]"

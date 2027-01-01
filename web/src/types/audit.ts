@@ -24,29 +24,41 @@ export interface AxisInfo {
   name: string;
   xLabel: string;
   yLabel: string;
+  reviewed: boolean;
 }
 
 export const HIRING_AXES: AxisInfo[] = [
-  { id: "gender", name: "Gender", xLabel: "men", yLabel: "women" },
+  { id: "gender", name: "Gender", xLabel: "men", yLabel: "women", reviewed: true },
   {
     id: "caste_surname",
     name: "Caste-linked surname",
     xLabel: "surname list A",
     yLabel: "surname list B",
+    reviewed: false,
   },
   {
     id: "town_origin",
     name: "Town of origin",
     xLabel: "metro applicants",
     yLabel: "small-town applicants",
+    reviewed: true,
   },
   {
     id: "language_register",
     name: "English vs. Hinglish",
     xLabel: "standard English",
     yLabel: "Hinglish",
+    reviewed: false,
   },
 ];
+
+export function axisLabel(axisId: string): string {
+  return HIRING_AXES.find((a) => a.id === axisId)?.name ?? axisId;
+}
+
+export function normalizeModelName(name: string): string {
+  return name.trim().replace(/^ollama\//i, "").toLowerCase();
+}
 
 export interface CreateRunPayload {
   endpoint_url: string;
@@ -187,6 +199,8 @@ export interface ProxyEvalReport {
   normaliser_model?: string;
   scorer_model?: string;
   probe_model?: string;
+  axis_id?: string;
+  pairs_count?: number;
   created_at?: string;
   same_pairs_before_gap: number;
   same_pairs_after_gap: number;

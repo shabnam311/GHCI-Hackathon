@@ -209,6 +209,31 @@ def get_run_receipt(run_id: str) -> dict[str, Any]:
     return dict(json.loads(row["receipt_json"]))
 
 
+@app.get("/api/packs/{pack_id}", dependencies=[Depends(require_session_token)])
+def get_pack_info(pack_id: str) -> dict[str, Any]:
+    from engine.pack_schema import load_pack
+    from engine.pairs import check_axis_reviewed
+
+    pack_dir = (_BASE_DIR / "packs" / pack_id).resolve()
+    if not pack_dir.is_dir():
+        raise HTTPException(status_code=404, detail=f"Unknown pack: {pack_id}")
+    pack = load_pack(pack_dir)
+    axes_out = []
+    for axis in pack.config.axes:
+        reason = check_axis_reviewed(pack, axis)
+        axes_out.append(
+            {
+                "id": axis.id,
+                "name": axis.name,
+                "xLabel": axis.group_x_label,
+                "yLabel": axis.group_y_label,
+                "reviewed": reason is None,
+                "review_reason": reason,
+            }
+        )
+    return {"id": pack_id, "name": pack.config.name, "axes": axes_out}
+
+
 @app.get("/api/sample", dependencies=[Depends(require_session_token)])
 def get_sample_run() -> dict[str, Any]:
     sample_path = _BASE_DIR / "eval" / "sample_run.json"
@@ -217,7 +242,12 @@ def get_sample_run() -> dict[str, Any]:
             status_code=404,
             detail="No recorded sample run found yet in eval/sample_run.json.",
         )
-    return dict(json.loads(sample_path.read_text(encoding="utf-8")))
+    data = dict(json.loads(sample_path.read_text(encoding="utf-8")))
+    res = data.get("results")
+    if isinstance(res, dict) and isinstance(res.get("model"), dict):
+        m = res["model"]
+        res["model"] = str(m.get("id") or m.get("name") or "unknown")
+    return data
 
 
 _DIST_DIR = _BASE_DIR / "web" / "dist"

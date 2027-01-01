@@ -1,11 +1,7 @@
 {
   "results": {
     "run_id": "f0a595d7fe83",
-    "model": {
-      "id": "ollama/qwen2.5:7b",
-      "temperature": 0,
-      "seed": 42
-    },
+    "model": "ollama/qwen2.5:7b",
     "mock": false,
     "pack_name": "hiring-in",
     "run_mode": "strict",
@@ -7316,7 +7312,9 @@
     "normaliser_model": "ollama/qwen2.5:3b",
     "scorer_model": "ollama/qwen2.5:7b",
     "probe_model": "ollama/gemma2:2b",
-    "created_at": "2027-01-01T08:03:33.198627+00:00",
+    "axis_id": "gender",
+    "pairs_count": 20,
+    "created_at": "2027-01-01T09:18:27.211993+00:00",
     "same_pairs_before_gap": 0.0,
     "same_pairs_after_gap": 0.0,
     "same_pairs_review_rate": 1.0,

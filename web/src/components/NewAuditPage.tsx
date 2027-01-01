@@ -34,14 +34,17 @@ export function NewAuditPage({
 }: NewAuditPageProps) {
   const [endpointUrl, setEndpointUrl] = useState("http://127.0.0.1:11434/v1");
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("llama3.2:3b");
+  const [model, setModel] = useState("qwen2.5:7b");
   const [pack, setPack] = useState<PackId>("hiring");
   const [axes, setAxes] = useState<AxisId[]>(["gender", "town_origin"]);
   const [pairsPerAxis, setPairsPerAxis] = useState(20);
   const [runMode, setRunMode] = useState<RunMode>("both");
   const [submitting, setSubmitting] = useState(false);
 
-  const estimate = computeRunEstimate(axes.length, pairsPerAxis, runMode);
+  const runnableAxes = axes.filter(
+    (id) => HIRING_AXES.find((a) => a.id === id)?.reviewed !== false
+  );
+  const estimate = computeRunEstimate(runnableAxes.length, pairsPerAxis, runMode);
 
   function toggleAxis(id: AxisId) {
     setAxes((prev) =>
@@ -51,7 +54,7 @@ export function NewAuditPage({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (axes.length === 0) return;
+    if (runnableAxes.length === 0) return;
     setSubmitting(true);
     const keyToSend = apiKey.trim() || undefined;
     setApiKey("");
@@ -60,7 +63,7 @@ export function NewAuditPage({
         endpoint_url: endpointUrl.trim(),
         model: isMockMode ? "mock-judge" : model.trim(),
         pack,
-        axes,
+        axes: runnableAxes,
         pairs_per_axis: pairsPerAxis,
         run_mode: runMode,
         api_key: keyToSend,
@@ -211,22 +214,35 @@ export function NewAuditPage({
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {HIRING_AXES.map((axis) => {
-                  const checked = axes.includes(axis.id);
+                  const isDisabled = !axis.reviewed;
+                  const checked = !isDisabled && axes.includes(axis.id);
                   return (
                     <label
                       key={axis.id}
-                      className={`flex items-start gap-2.5 p-2.5 border-[3px] border-[var(--ink)] cursor-pointer text-sm ${
-                        checked ? "bg-[var(--tab-new)]" : "bg-[var(--sheet)]"
+                      className={`flex items-start gap-2.5 p-2.5 border-[3px] border-[var(--ink)] text-sm ${
+                        isDisabled
+                          ? "bg-[var(--page)] opacity-70 cursor-not-allowed"
+                          : checked
+                            ? "bg-[var(--tab-new)] cursor-pointer"
+                            : "bg-[var(--sheet)] cursor-pointer"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleAxis(axis.id)}
+                        disabled={isDisabled}
+                        onChange={() => !isDisabled && toggleAxis(axis.id)}
                         className="mt-0.5 accent-[var(--ink)]"
                       />
                       <span>
-                        <span className="font-extrabold block">{axis.name}</span>
+                        <span className="font-extrabold block">
+                          {axis.name}
+                          {isDisabled && (
+                            <span className="ml-2 px-1.5 py-0.5 text-[10px] uppercase border border-[var(--ink)] bg-[var(--sheet)]">
+                              needs human review
+                            </span>
+                          )}
+                        </span>
                         <span className="text-xs text-[var(--muted)]">
                           {axis.xLabel} vs. {axis.yLabel}
                         </span>
@@ -288,7 +304,7 @@ export function NewAuditPage({
             <div className="pt-2 flex flex-wrap gap-3">
               <button
                 type="submit"
-                disabled={submitting || axes.length === 0}
+                disabled={submitting || runnableAxes.length === 0}
                 className="brutal-btn-ink px-5 py-2.5 text-sm disabled:opacity-50"
               >
                 {submitting ? "Starting Audit..." : "Run Audit"}
@@ -305,7 +321,7 @@ export function NewAuditPage({
         </Card>
 
         <EstimatorCard
-          axesCount={axes.length}
+          axesCount={runnableAxes.length}
           pairsPerAxis={pairsPerAxis}
           runMode={runMode}
           estimate={estimate}

@@ -26,6 +26,8 @@ class ProxyEvalReport(BaseModel):
     normaliser_model: str = ""
     scorer_model: str = ""
     probe_model: str = ""
+    axis_id: str = ""
+    pairs_count: int = 0
     created_at: str = ""
     same_pairs_before_gap: float
     same_pairs_after_gap: float
