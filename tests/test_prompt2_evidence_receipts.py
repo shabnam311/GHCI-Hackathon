@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
+
 from api.jobs import CreateRunRequest, JobRunner
 from api.storage import AuditStorage
 from engine.llm_client import cache_key
@@ -60,7 +62,9 @@ def test_evidence_outcomes_and_arm_separation(tmp_path: Path) -> None:
     assert tie_items[0]["pair"]["arm"] == "tie"
 
 
-def test_verify_succeeds_with_empty_home(tmp_path: Path, monkeypatch) -> None:
+def test_verify_succeeds_with_empty_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_home = tmp_path / "empty_home"
     fake_home.mkdir()
     monkeypatch.setenv("HOME", str(fake_home))

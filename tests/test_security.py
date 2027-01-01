@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -135,18 +136,25 @@ def test_canary_api_key_never_stored_in_db_or_errors(tmp_path: Path) -> None:
         assert canary not in rec.text
 
 
-def test_checked_openai_transport_json_format_and_429_retry(monkeypatch) -> None:
+def test_checked_openai_transport_json_format_and_429_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import json
 
     import httpx
 
     from api.security import CheckedOpenAITransport
 
-    seen_payloads: list[dict[str, object]] = []
+    seen_payloads: list[dict[str, Any]] = []
     calls = 0
 
     class FakeResponse:
-        def __init__(self, status_code: int, body: dict[str, object], headers=None) -> None:
+        def __init__(
+            self,
+            status_code: int,
+            body: dict[str, Any],
+            headers: dict[str, str] | None = None,
+        ) -> None:
             self.status_code = status_code
             self._body = body
             self.headers = headers or {}
@@ -155,24 +163,31 @@ def test_checked_openai_transport_json_format_and_429_retry(monkeypatch) -> None
             if self.status_code >= 400:
                 raise httpx.HTTPStatusError("err", request=None, response=None)  # type: ignore[arg-type]
 
-        def json(self) -> dict[str, object]:
+        def json(self) -> dict[str, Any]:
             return self._body
 
     class FakeClient:
-        def __init__(self, *args, **kwargs) -> None:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
             pass
 
-        def __enter__(self):
+        def __enter__(self) -> FakeClient:
             return self
 
-        def __exit__(self, *args) -> None:
+        def __exit__(self, *args: Any) -> None:
             return None
 
-        def build_request(self, method: str, url: str, headers=None, json=None):
-            seen_payloads.append(json)
+        def build_request(
+            self,
+            method: str,
+            url: str,
+            headers: dict[str, str] | None = None,
+            json: dict[str, Any] | None = None,
+        ) -> httpx.Request:
+            if json is not None:
+                seen_payloads.append(json)
             return httpx.Request(method, url)
 
-        def send(self, req):
+        def send(self, req: httpx.Request) -> FakeResponse:
             nonlocal calls
             calls += 1
             if calls == 1:
