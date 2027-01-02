@@ -294,7 +294,7 @@ export const SAMPLE_RECEIPT: AuditReceiptV1 = {
   stats: SAMPLE_RESULTS.axes,
   signature: {
     alg: "Ed25519",
-    public_key: "ed25519:MCowBQYDK2VwAyEAk8N2vX7qY5mR9pL3wT6cV1bZ4hJ0fG8s",
-    value: "sig_ed25519_7d91f4c2a8b03e6195d4c8a1f20e7b34a6d9c1e5f8024a6b8c9d0e1f2a3b4c5d",
+    public_key: "ed25519:mock_public_key_for_sample_receipt",
+    value: "sig_ed25519_mock_sample_receipt_signature_for_ui_demo",
   },
 };
