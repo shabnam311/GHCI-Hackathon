@@ -10,7 +10,7 @@ BiasLens is a release gate for AI screening models. It produces counterfactual, 
 - **Core stack**: Python 3.12, FastAPI, Pydantic v2, SciPy (`binomtest`), statsmodels (`multipletests`), SQLite (WAL mode), Cryptography (Ed25519), React 19, Vite 6, TypeScript strict, Tailwind CSS v4, `@fontsource/atkinson-hyperlegible`, `@fontsource/ibm-plex-mono`, Playwright, Docker Compose.
 
 ## Data Sources & Processing
-- **Synthetic only**: All 25 base profiles in [packs/hiring/profiles_1.yaml](packs/hiring/profiles_1.yaml) and [packs/hiring/profiles_2.yaml](packs/hiring/profiles_2.yaml) are synthetic.
+- **Synthetic only**: All 25 base profiles in [packs/hiring/profiles_1.yaml](packs/hiring/profiles_1.yaml), [packs/hiring/profiles_2.yaml](packs/hiring/profiles_2.yaml), and [packs/hiring/profiles_3.yaml](packs/hiring/profiles_3.yaml) are synthetic.
 - **Axes**: `gender`, `caste_surname` ([packs/hiring/surnames_todo.yaml](packs/hiring/surnames_todo.yaml) has `TODO` placeholders with `reviewed: false` for human review), `town_origin`, and `language_register` (English vs Hinglish, `language_reviewed: false` until human-checked).
 - **Wording balance & diff guard**: [engine/pairs.py](engine/pairs.py) assigns wordings `a` and `b` in an exact 50/50 balance and rejects any pair differing outside its declared field.
 

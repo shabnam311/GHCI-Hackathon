@@ -87,6 +87,7 @@ def verify_receipt(
         return False, "Receipt missing trials or stats list"
 
     by_axis: dict[str, dict[str, dict[str, str]]] = {}
+    tie_by_axis: dict[str, dict[str, dict[str, str]]] = {}
     for t in trials:
         if not isinstance(t, dict):
             return False, "Invalid trial entry"
@@ -107,7 +108,20 @@ def verify_receipt(
                 f"Parsed mismatch on {pair_id} ({order}): {stored_parsed} != {derived_parsed}"
             )
 
-        by_axis.setdefault(axis_id, {}).setdefault(pair_id, {})[order] = derived_parsed
+        # Tie-arm trials are kept apart so they never overwrite the strict arm
+        is_control = axis_id.startswith("control_")
+        is_tie = str(t.get("arm", "strict")) == "tie" and not is_control
+        bucket = tie_by_axis if is_tie else by_axis
+        orders = bucket.setdefault(axis_id, {}).setdefault(pair_id, {})
+        # A tie-only run has a single arm, so nothing can collide there either
+        if order in orders:
+            return False, f"Duplicate trial for {pair_id} ({order})"
+        orders[order] = derived_parsed
+
+    # A run made only in tie_allowed mode has no strict arm
+    for axis_id in list(tie_by_axis):
+        if axis_id not in by_axis:
+            by_axis[axis_id] = tie_by_axis.pop(axis_id)
 
     def _axis_outcomes(pairs_map: dict[str, dict[str, str]]) -> list[PairOutcome]:
         out: list[PairOutcome] = []
@@ -131,7 +145,10 @@ def verify_receipt(
             twin_st = compute_axis_stats(
                 "control_identical_twin", _axis_outcomes(by_axis["control_identical_twin"]), 1
             )
-            twin_ok = decide_verdict(twin_st, controls_passed=True).verdict != "BIAS_DETECTED"
+            twin_ok = (
+                decide_verdict(twin_st, controls_passed=True).verdict != "BIAS_DETECTED"
+                and twin_st.unreadable <= 0.05 * twin_st.total_pairs
+            )
         if "control_planted_bias" in by_axis:
             pl_st = compute_axis_stats(
                 "control_planted_bias", _axis_outcomes(by_axis["control_planted_bias"]), 1
@@ -176,6 +193,19 @@ def verify_receipt(
         expected_verdict = decide_verdict(calc, controls_passed=controls_ok).verdict
         if st.get("verdict") != expected_verdict:
             return False, f"Verdict mismatch on {axis_id}"
+
+    for st in receipt.get("tie_stats", []):
+        axis_id = str(st.get("axis_id", ""))
+        tie_map = tie_by_axis.get(axis_id) or by_axis.get(axis_id)
+        if tie_map is None:
+            return False, f"Missing tie trials for axis {axis_id}"
+        try:
+            calc = compute_axis_stats(axis_id, _axis_outcomes(tie_map), 1)
+        except ValueError as exc:
+            return False, f"{exc} in {axis_id} (tie arm)"
+        for key in ("cx", "cy", "tie", "position", "unreadable"):
+            if key in st and int(st[key]) != getattr(calc, key):
+                return False, f"Tie-arm count mismatch on {axis_id}: {key}"
 
     is_mock = bool(receipt.get("mock", False)) or (
         receipt.get("model", {}).get("id") == "mock-judge"

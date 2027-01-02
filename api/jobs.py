@@ -17,6 +17,7 @@ from engine.pack_schema import load_pack
 from engine.pairs import check_axis_reviewed, generate_pairs_for_axis
 from engine.runner import RunCancelledError, run_audit
 from receipts.sign import build_signed_receipt
+from receipts.verify import verify_receipt
 
 
 class CreateRunRequest(BaseModel):
@@ -92,7 +93,7 @@ class JobRunner:
             validate_endpoint_url(req.endpoint_url, allow_local_ollama=allow_ollama)
 
         pack_dir = (self.packs_root / req.pack).resolve()
-        if not pack_dir.is_dir():
+        if pack_dir.parent != self.packs_root.resolve() or not pack_dir.is_dir():
             raise ValueError(f"Unknown pack: {req.pack}")
         pack = load_pack(pack_dir)
         selected = [a for a in pack.config.axes if req.axes is None or a.id in req.axes]
@@ -135,6 +136,8 @@ class JobRunner:
     def cancel(self, run_id: str) -> bool:
         row = self.storage.get_run(run_id)
         if not row:
+            return False
+        if row["status"] in ("completed", "failed", "cancelled"):
             return False
         self._cancel_flags.add(run_id)
         ev = self._cancel_events.get(run_id)
@@ -220,6 +223,10 @@ class JobRunner:
                         }
                     )
                 sig_block = signed.get("signature", {})
+                # Self-check: signature matches its embedded key and stats match trials
+                verified, verify_message = verify_receipt(
+                    signed, public_key_override=str(sig_block.get("public_key", ""))
+                )
                 results = {
                     "run_id": run_id,
                     "model": effective_model,
@@ -241,8 +248,9 @@ class JobRunner:
                         "detail": report.planted_verdict.reason,
                     },
                     "receipt_verification": {
-                        "signature_valid": bool(sig_block.get("value")),
-                        "stats_recomputed": True,
+                        "signature_valid": verified,
+                        "stats_recomputed": verified,
+                        "message": verify_message,
                         "algorithm": str(sig_block.get("alg", "ed25519")),
                         "key_fingerprint": str(sig_block.get("public_key", ""))[:16],
                     },

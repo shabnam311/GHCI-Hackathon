@@ -29,7 +29,7 @@ export function computeRunEstimate(
   runMode: RunMode
 ): RunEstimate {
   const arms = runMode === "both" ? 2 : 1;
-  const controlCalls = 40;
+  const controlCalls = 80;
   const totalCalls = axesCount * pairsPerAxis * 2 * arms + controlCalls;
   return {
     total_calls: totalCalls,

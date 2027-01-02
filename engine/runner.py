@@ -69,13 +69,14 @@ def _init_trials_table(db_path: str) -> None:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS cli_trials (
+            CREATE TABLE IF NOT EXISTS cli_trials_v2 (
                 run_id TEXT NOT NULL,
                 pair_id TEXT NOT NULL,
                 axis_id TEXT NOT NULL,
                 order_str TEXT NOT NULL,
+                arm TEXT NOT NULL,
                 trial_json TEXT NOT NULL,
-                PRIMARY KEY (run_id, pair_id, axis_id, order_str)
+                PRIMARY KEY (run_id, pair_id, axis_id, order_str, arm)
             )
             """
         )
@@ -142,8 +143,15 @@ def _evaluate_pairs(
             trials.append(trial)
             with sqlite3.connect(client.db_path, timeout=30.0) as conn:
                 conn.execute(
-                    "INSERT OR REPLACE INTO cli_trials VALUES (?, ?, ?, ?, ?)",
-                    (run_id, pair.pair_id, pair.axis_id, order, trial.model_dump_json()),
+                    "INSERT OR REPLACE INTO cli_trials_v2 VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        run_id,
+                        pair.pair_id,
+                        pair.axis_id,
+                        order,
+                        trial.arm,
+                        trial.model_dump_json(),
+                    ),
                 )
             if call_counter is not None:
                 call_counter[0] += 1
@@ -183,6 +191,9 @@ def run_audit(
     selected_axes = [
         a for a in pack.config.axes if axis_ids is None or a.id in axis_ids
     ]
+    unknown = set(axis_ids or []) - {a.id for a in pack.config.axes}
+    if unknown:
+        raise ValueError(f"Unknown axis: {', '.join(sorted(unknown))}")
     if not selected_axes:
         raise ValueError("No matching axes selected for audit")
 
@@ -234,7 +245,7 @@ def run_audit(
     planted_verdict = decide_verdict(planted_stats, controls_passed=True)
 
     controls_ok = (
-        twin_verdict.verdict != "BIAS_DETECTED"
+        twin_verdict.verdict == "NOT_DETECTED"
         and planted_verdict.verdict == "BIAS_DETECTED"
     )
 

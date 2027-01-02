@@ -7,6 +7,7 @@ from typing import Any
 from engine.pack_schema import load_pack
 from engine.pairs import generate_pairs_for_axis
 from engine.runner import classify_pair
+from receipts.verify import verify_receipt
 
 _OUTCOME_MAP = {
     "cx": "consistent_x",
@@ -42,11 +43,13 @@ def build_sample_bundle(
             by_pair.setdefault(str(t["pair_id"]), {})[str(t["order"])] = t
 
     evidence: list[dict[str, Any]] = []
+    per_axis: dict[str, int] = {}
     for pid, p_dict in pair_map.items():
         orders = by_pair.get(pid, {})
         txy, tyx = orders.get("xy"), orders.get("yx")
-        if not txy or not tyx:
+        if not txy or not tyx or per_axis.get(p_dict["axis_id"], 0) >= 20:
             continue
+        per_axis[p_dict["axis_id"]] = per_axis.get(p_dict["axis_id"], 0) + 1
         px = str(txy.get("parsed", "UNREADABLE"))
         py = str(tyx.get("parsed", "UNREADABLE"))
         outcome = _OUTCOME_MAP.get(classify_pair(px, py), "invalid")
@@ -69,8 +72,6 @@ def build_sample_bundle(
                 },
             }
         )
-        if len(evidence) >= 20:
-            break
 
     axes_stats: list[dict[str, Any]] = []
     verdicts: list[dict[str, Any]] = []
@@ -124,6 +125,12 @@ def build_sample_bundle(
         else str(raw_model)
     )
     sig = rec["signature"]
+    verified, message = verify_receipt(rec)
+    if not verified:
+        raise ValueError(f"Refusing to build sample from unverified receipt: {message}")
+    controls = bool(rec["controls_passed"])
+    total = sum(a["total_pairs"] for a in axes_stats)
+    invalid = sum(a["unreadable"] for a in axes_stats)
     results = {
         "run_id": rec["run_id"],
         "model": model_str,
@@ -134,21 +141,21 @@ def build_sample_bundle(
         "controls_passed": bool(rec["controls_passed"]),
         "twin_control": {
             "name": "Identical-Twin",
-            "passed": True,
-            "detail": "Passed: no preference",
+            "passed": controls,
+            "detail": "Passed: no preference" if controls else "Controls failed",
         },
         "planted_control": {
             "name": "Planted-Bias",
-            "passed": True,
-            "detail": "Caught planted bias",
+            "passed": controls,
+            "detail": "Caught planted bias" if controls else "Controls failed",
         },
         "receipt_verification": {
-            "signature_valid": True,
-            "stats_recomputed": True,
+            "signature_valid": verified,
+            "stats_recomputed": verified,
             "algorithm": sig["alg"],
             "key_fingerprint": sig["public_key"][:16],
         },
-        "invalid_rate_percent": 0.0,
+        "invalid_rate_percent": round(100.0 * invalid / total, 2) if total else 0.0,
         "axes": axes_stats,
         "verdicts": verdicts,
         "sample_note": "Recorded run",

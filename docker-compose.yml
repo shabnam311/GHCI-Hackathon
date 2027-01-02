@@ -7,5 +7,5 @@ services:
       - LITELLM_TELEMETRY=false
       - DO_NOT_TRACK=1
       - LITELLM_LOG=ERROR
-      - BIAS_LENS_SESSION_TOKEN=${BIAS_LENS_SESSION_TOKEN:-biaslens-local-dev-token}
+      - BIAS_LENS_SESSION_TOKEN=${BIAS_LENS_SESSION_TOKEN:?Set BIAS_LENS_SESSION_TOKEN}
     restart: unless-stopped

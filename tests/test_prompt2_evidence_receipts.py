@@ -159,7 +159,8 @@ def test_sample_endpoint_returns_complete_bundle() -> None:
     data = resp.json()
     assert data["results"]["run_id"] == "f0a595d7fe83"
     assert isinstance(data["results"]["model"], str)
-    assert len(data["evidence"]) == 20
+    assert len(data["evidence"]) == 40
+    assert {e["pair"]["axis_id"] for e in data["evidence"]} == {"gender", "town_origin"}
     assert data["receipt"]["schema"] == "biaslens.receipt/1"
     assert data["proxy_report"]["scorer_model"] == "ollama/qwen2.5:7b"
 

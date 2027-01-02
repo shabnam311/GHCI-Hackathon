@@ -28,7 +28,7 @@ export function EstimatorCard({
           <dt className="text-[var(--muted)] font-semibold">Formula</dt>
           <dd className="mono text-xs text-right text-[var(--ink)]">
             {axesCount} axes × {pairsPerAxis} pairs × 2 orders
-            {runMode === "both" ? " × 2 arms" : ""} + 40 controls
+            {runMode === "both" ? " × 2 arms" : ""} + 80 controls
           </dd>
         </div>
         <div className="flex justify-between border-b-2 border-[var(--ink)]/20 pb-2">

@@ -110,6 +110,10 @@ def run_gate(config_path: Path, mock_bias_override: float | None = None) -> int:
 
     if any(v == "BIAS_DETECTED" for v in verdicts):
         return 1
+    missing = set(cfg.axes) - {v.axis_id for v in report.verdicts}
+    if missing or not verdicts:
+        print(f"GATE ERROR: requested axes not tested: {', '.join(sorted(missing))}")
+        return 2
     if not report.controls_passed or any(v == "INCONCLUSIVE" for v in verdicts):
         return 2
     return 0

@@ -1,0 +1,3 @@
+# Pack hash is taken over raw bytes; recorded receipts used CRLF profile files
+packs/**/*.yaml text eol=lf
+packs/hiring/profiles_*.yaml text eol=crlf

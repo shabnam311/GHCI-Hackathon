@@ -107,8 +107,10 @@ async def create_run(req: CreateRunRequest) -> dict[str, Any]:
 
 @app.post("/api/runs/{run_id}/cancel", dependencies=[Depends(require_session_token)])
 def cancel_run(run_id: str) -> dict[str, str]:
-    if not runner.cancel(run_id):
+    if not storage.get_run(run_id):
         raise HTTPException(status_code=404, detail="Run not found.")
+    if not runner.cancel(run_id):
+        raise HTTPException(status_code=409, detail="Run already finished.")
     return {"run_id": run_id, "status": "cancelled"}
 
 
@@ -174,7 +176,7 @@ def get_run_evidence(
     row = storage.get_run(run_id)
     if not row:
         raise HTTPException(status_code=404, detail="Run not found.")
-    return storage.get_evidence_items(run_id, axis=axis, limit=50, arm=arm)
+    return storage.get_evidence_items(run_id, axis=axis, limit=800, arm=arm)
 
 
 @app.get("/api/runs/{run_id}/remediation", dependencies=[Depends(require_session_token)])
